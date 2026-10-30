@@ -31,3 +31,6 @@ backups/
 # Fichier accidentel
 -files*
 jarvis-audit-*.json
+# V45 : données fictives et fichiers de travail locaux
+jarvis-business-demo-v45/
+work/
