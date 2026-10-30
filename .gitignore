@@ -1,0 +1,32 @@
+# Environnements Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Archives
+*.zip
+*.bak
+
+# Donnees privees
+jarvis-business-data/
+jarvis-concours-data/
+*.db
+*.sqlite
+*.sqlite3
+*.pdf
+*.log
+
+# Identifiants et secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets/
+
+# Sauvegardes
+backups/
+
+# Fichier accidentel
+-files*

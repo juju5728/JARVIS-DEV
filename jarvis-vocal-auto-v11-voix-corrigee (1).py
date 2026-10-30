@@ -1,0 +1,652 @@
+
+import os
+import re
+import time
+import datetime
+import subprocess
+import unicodedata
+import sys
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+import requests
+import sounddevice as sd
+from faster_whisper import WhisperModel
+
+
+# ==========================================
+# JARVIS V5 - GAMING
+# WINDOWS 11
+# ==========================================
+
+FREQUENCE = 16000
+MODELE_IA = "qwen2.5:7b"
+
+print("JARVIS : Chargement de Whisper...")
+
+whisper = WhisperModel(
+    "small",
+    device="cpu",
+    compute_type="int8"
+)
+
+
+# ==========================================
+# VOIX DE JARVIS
+# ==========================================
+
+def parler(texte):
+    """Transmet la phrase en UTF-8 via Base64 pour préserver les accents Windows."""
+    import base64
+
+    texte_b64 = base64.b64encode(str(texte).encode("utf-8")).decode("ascii")
+    script = (
+        "Add-Type -AssemblyName System.Speech; "
+        "$voix = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+        "$voix.Rate = 0; "
+        f"$texte = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{texte_b64}')); "
+        "$voix.Speak($texte)"
+    )
+    try:
+        resultat = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
+            capture_output=True,
+            text=True,
+            errors="replace",
+            check=False
+        )
+        if resultat.returncode != 0:
+            print("ERREUR VOIX :", resultat.stderr.strip() or resultat.returncode)
+    except Exception as erreur:
+        print("ERREUR VOIX :", erreur)
+
+
+
+# ==========================================
+# MICROPHONE
+# ==========================================
+
+def ecouter(duree=3):
+    try:
+        audio = sd.rec(
+            int(duree * FREQUENCE),
+            samplerate=FREQUENCE,
+            channels=1,
+            dtype="float32"
+        )
+
+        sd.wait()
+
+        segments, infos = whisper.transcribe(
+            audio.flatten(),
+            language="fr",
+            vad_filter=True
+        )
+
+        return " ".join(
+            segment.text.strip()
+            for segment in segments
+        ).strip()
+
+    except Exception as erreur:
+        print("ERREUR MICRO :", erreur)
+        return ""
+
+
+# ==========================================
+# NORMALISATION
+# ==========================================
+
+def normaliser(texte):
+    texte = str(texte).lower()
+    texte = unicodedata.normalize("NFD", texte)
+
+    texte = "".join(
+        c for c in texte
+        if unicodedata.category(c) != "Mn"
+    )
+
+    texte = texte.replace("'", " ").replace("’", " ")
+    texte = re.sub(r"[^a-z0-9 ]", " ", texte)
+    texte = re.sub(r"\s+", " ", texte)
+
+    return texte.strip()
+
+
+# ==========================================
+# DETECTION DU NOM JARVIS
+# ==========================================
+
+NOMS_JARVIS = [
+    "jarvis",
+    "jarvise",
+    "jarvisse",
+    "jarvice",
+    "jervis",
+    "jervise",
+    "jervisse",
+    "j arvis",
+    "j arvise",
+    "j arvisse"
+]
+
+
+def trouver_nom_jarvis(texte):
+    texte = normaliser(texte)
+
+    for nom in sorted(NOMS_JARVIS, key=len, reverse=True):
+        correspondance = re.search(
+            r"\b" + re.escape(nom) + r"\b",
+            texte
+        )
+
+        if correspondance:
+            return correspondance
+
+    return None
+
+
+def detecter_jarvis(texte):
+    return trouver_nom_jarvis(texte) is not None
+
+
+def extraire_question(texte):
+    texte = normaliser(texte)
+    correspondance = trouver_nom_jarvis(texte)
+
+    if correspondance:
+        return texte[correspondance.end():].strip()
+
+    return ""
+
+
+# ==========================================
+# CHEMINS DES APPLICATIONS
+# ==========================================
+
+def chemins_application(nom):
+    pf = os.environ.get("PROGRAMFILES", "")
+    pf86 = os.environ.get("PROGRAMFILES(X86)", "")
+    local = os.environ.get("LOCALAPPDATA", "")
+
+    if nom == "steam":
+        return [
+            os.path.join(pf86, "Steam", "steam.exe"),
+            os.path.join(pf, "Steam", "steam.exe"),
+            r"C:\Steam\steam.exe"
+        ]
+
+    if nom == "discord":
+        return [
+            os.path.join(local, "Discord", "Update.exe")
+        ]
+
+    if nom == "epic":
+        return [
+            os.path.join(
+                pf86, "Epic Games", "Launcher",
+                "Portal", "Binaries", "Win64",
+                "EpicGamesLauncher.exe"
+            ),
+            os.path.join(
+                pf, "Epic Games", "Launcher",
+                "Portal", "Binaries", "Win64",
+                "EpicGamesLauncher.exe"
+            )
+        ]
+
+    if nom == "battlenet":
+        return [
+            os.path.join(
+                pf86, "Battle.net",
+                "Battle.net Launcher.exe"
+            ),
+            os.path.join(
+                pf86, "Battle.net",
+                "Battle.net.exe"
+            ),
+            os.path.join(
+                pf, "Battle.net",
+                "Battle.net Launcher.exe"
+            ),
+            os.path.join(
+                pf, "Battle.net",
+                "Battle.net.exe"
+            )
+        ]
+
+    if nom == "brave":
+        return [
+            os.path.join(
+                pf, "BraveSoftware",
+                "Brave-Browser",
+                "Application", "brave.exe"
+            ),
+            os.path.join(
+                pf86, "BraveSoftware",
+                "Brave-Browser",
+                "Application", "brave.exe"
+            ),
+            os.path.join(
+                local, "BraveSoftware",
+                "Brave-Browser",
+                "Application", "brave.exe"
+            )
+        ]
+
+    return []
+
+
+# ==========================================
+# OUVERTURE DES APPLICATIONS
+# ==========================================
+
+def ouvrir_application(nom):
+    chemins = chemins_application(nom)
+
+    for chemin in chemins:
+        if os.path.isfile(chemin):
+            try:
+                if nom == "discord":
+                    subprocess.Popen([
+                        chemin,
+                        "--processStart",
+                        "Discord.exe"
+                    ])
+                else:
+                    subprocess.Popen([chemin])
+
+                noms = {
+                    "steam": "Steam",
+                    "discord": "Discord",
+                    "epic": "Epic Games",
+                    "battlenet": "Battle.net",
+                    "brave": "Brave"
+                }
+
+                return (
+                    "J'ouvre "
+                    + noms.get(nom, nom)
+                    + ", Monsieur."
+                )
+
+            except Exception as erreur:
+                print("ERREUR APPLICATION :", erreur)
+                return (
+                    "Impossible d'ouvrir cette "
+                    "application, Monsieur."
+                )
+
+    return (
+        "Je ne trouve pas cette application "
+        "sur votre ordinateur, Monsieur."
+    )
+
+
+# ==========================================
+# LANCER WARZONE VIA BATTLE.NET
+# ==========================================
+
+def lancer_warzone():
+    try:
+        os.startfile("battlenet://WZ")
+
+        return (
+            "Je tente de lancer Warzone "
+            "avec Battle.net, Monsieur."
+        )
+
+    except Exception as erreur:
+        print("ERREUR WARZONE :", erreur)
+
+        ouvrir_application("battlenet")
+
+        return (
+            "Le lancement direct de Warzone "
+            "n'est pas disponible. "
+            "J'ouvre Battle.net, Monsieur."
+        )
+
+
+# ==========================================
+# LANCER FORTNITE VIA EPIC GAMES
+# ==========================================
+
+def lancer_fortnite():
+    try:
+        os.startfile(
+            "com.epicgames.launcher://apps/"
+            "Fortnite?action=launch&silent=true"
+        )
+
+        return (
+            "Je tente de lancer Fortnite "
+            "avec Epic Games, Monsieur."
+        )
+
+    except Exception as erreur:
+        print("ERREUR FORTNITE :", erreur)
+
+        resultat = ouvrir_application("epic")
+
+        return (
+            "Le lancement direct de Fortnite "
+            "n'est pas disponible. "
+            + resultat
+        )
+
+
+# ==========================================
+# COMMANDES VOCALES
+# ==========================================
+
+def commande_application(question):
+    q = normaliser(question)
+
+    # Fortnite
+    if (
+        "fortnite" in q
+        or "fort night" in q
+        or "fort nite" in q
+    ):
+        if any(
+            mot in q
+            for mot in [
+                "ouvre", "ouvrir",
+                "lance", "demarre"
+            ]
+        ) or q in [
+            "fortnite", "fort night", "fort nite"
+        ]:
+            return lancer_fortnite()
+
+    # Warzone
+    if "warzone" in q or "war zone" in q:
+        if any(
+            mot in q
+            for mot in [
+                "ouvre", "ouvrir",
+                "lance", "demarre"
+            ]
+        ) or q in ["warzone", "war zone"]:
+            return lancer_warzone()
+
+    # Battle.net
+    if (
+        "battle net" in q
+        or "battlenet" in q
+        or "battle point net" in q
+    ):
+        return ouvrir_application("battlenet")
+
+    # Epic Games
+    if (
+        "epic games" in q
+        or "epic game" in q
+        or "epic" in q
+        or "epique games" in q
+    ):
+        return ouvrir_application("epic")
+
+    # Discord
+    if ("discord" in q or "discor" in q) and any(m in q.split() for m in ["ouvre", "ouvrir", "lance", "demarre"]):
+        return ouvrir_application("discord")
+
+    # Steam
+    if re.search(r"\b(steam|stime|stim)\b", q):
+        return ouvrir_application("steam")
+
+    # Brave
+    variantes_brave = [
+        "ouvre brave",
+        "ouvrir brave",
+        "lance brave",
+        "ouvre bravo",
+        "ouvres braves",
+        "pouvre brav",
+        "ouvre brav",
+        "bravo",
+        "brave",
+        "brav"
+    ]
+
+    if any(v in q for v in variantes_brave):
+        return ouvrir_application("brave")
+
+    return None
+
+
+# ==========================================
+# INTELLIGENCE ARTIFICIELLE
+# ==========================================
+
+def commande_brave(question):
+    texte = normaliser(question).strip()
+
+    variantes = [
+        "brave", "braves", "bravo", "grave", "brav"
+    ]
+
+    mots_ouverture = [
+        "ouvre", "ouvres", "ouvrir", "lance", "demarre"
+    ]
+
+    mots = texte.split()
+
+    return (
+        any(mot in mots for mot in variantes)
+        and any(mot in mots for mot in mots_ouverture)
+    )
+
+
+def etat_du_pc():
+    """Diagnostic Windows local, sans accès Internet."""
+    try:
+        import psutil
+        cpu = psutil.cpu_percent(interval=0.4)
+        memoire = psutil.virtual_memory()
+        # Utiliser le disque systeme (normalement C:\ sous Windows).
+        disque = psutil.disk_usage(os.environ.get("SystemDrive", "C:") + os.sep)
+        return (
+            f"Monsieur, voici l'état de votre ordinateur. "
+            f"Le processeur est utilisé à {cpu:.0f} pour cent. "
+            f"La mémoire vive est utilisée à {memoire.percent:.0f} pour cent, "
+            f"soit {memoire.used / (1024 ** 3):.1f} giga-octets "
+            f"sur {memoire.total / (1024 ** 3):.1f}. "
+            f"Le disque système est rempli à {disque.percent:.0f} pour cent."
+        )
+    except ImportError:
+        return "Monsieur, le module psutil manque dans l'environnement du moteur vocal."
+    except Exception as erreur:
+        print("ERREUR DIAGNOSTIC PC :", erreur)
+        return "Monsieur, je n'arrive pas à lire les informations du PC."
+
+
+def demande_etat_pc(q):
+    # Expressions précises pour ne pas intercepter des questions générales.
+    expressions = (
+        "etat de mon pc", "etat du pc", "etat de l ordinateur",
+        "etat de mon ordinateur", "diagnostic de mon pc", "diagnostic du pc",
+        "diagnostic de l ordinateur", "performances de mon pc",
+        "performances du pc", "utilisation du processeur",
+        "utilisation de la ram", "utilisation de la memoire",
+        "comment va mon pc", "comment se porte mon pc",
+    )
+    return any(expression in q for expression in expressions)
+
+
+def repondre(question):
+    q = normaliser(question)
+
+    if demande_etat_pc(q):
+        return etat_du_pc()
+
+    # Heure et date reelles du PC Windows
+    import datetime
+
+    demandes_heure = [
+        "quelle heure",
+        "heure est il",
+        "l heure est",
+        "donne moi l heure",
+        "dis moi l heure",
+        "il est quelle heure",
+        "heure actuelle"
+    ]
+
+    if any(expression in q for expression in demandes_heure):
+        maintenant = datetime.datetime.now()
+        return (
+            f"Il est {maintenant.hour:02d} heures "
+            f"{maintenant.minute:02d}, Monsieur."
+        )
+
+    demandes_date = [
+        "quelle date",
+        "quel jour",
+        "date sommes nous",
+        "nous sommes quel jour",
+        "date aujourd hui"
+    ]
+
+    if any(expression in q for expression in demandes_date):
+        maintenant = datetime.datetime.now()
+        return (
+            "Nous sommes le "
+            + maintenant.strftime("%d/%m/%Y")
+            + ", Monsieur."
+        )
+
+    resultat = commande_application(question)
+
+    if resultat is not None:
+        return resultat
+
+    # Ollama
+    try:
+        donnees = {
+            "model": MODELE_IA,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": (
+                        "Tu es JARVIS, un assistant personnel "
+                        "intelligent inspire d'Iron Man. "
+                        "Tu reponds toujours en francais. "
+                        "Tu t'adresses a l'utilisateur "
+                        "en disant Monsieur. "
+                        "Tes reponses sont naturelles, "
+                        "precises et courtes."
+                    )
+                },
+                {
+                    "role": "user",
+                    "content": question
+                }
+            ],
+            "stream": False
+        }
+
+        resultat = requests.post(
+            "http://localhost:11434/api/chat",
+            json=donnees,
+            timeout=120
+        )
+
+        resultat.raise_for_status()
+
+        return resultat.json()["message"]["content"].strip()
+
+    except requests.exceptions.ConnectionError:
+        return (
+            "Monsieur, Ollama ne repond pas. "
+            "Verifiez qu'il est demarre."
+        )
+
+    except Exception as erreur:
+        print("ERREUR OLLAMA :", erreur)
+        return "Une erreur est survenue, Monsieur."
+
+
+# ==========================================
+# DEMARRAGE
+# ==========================================
+
+print("")
+print("====================================")
+print("       JARVIS VERSION 5 GAMING")
+print("====================================")
+print("")
+print("JARVIS : Mode mains libres active.")
+print("JARVIS : Steam disponible.")
+print("JARVIS : Discord disponible.")
+print("JARVIS : Epic Games disponible.")
+print("JARVIS : Battle.net disponible.")
+print("JARVIS : Warzone configure.")
+print("JARVIS : Fortnite configure.")
+print("JARVIS : Brave disponible.")
+print("JARVIS : Dites mon nom pour commencer.")
+print("JARVIS : Ctrl+C pour quitter.")
+print("")
+
+
+# ==========================================
+# BOUCLE PRINCIPALE
+# ==========================================
+
+try:
+    while True:
+
+        texte = ecouter(4)
+
+        if texte:
+            print("ENTENDU :", texte)
+
+        if not detecter_jarvis(texte):
+            continue
+
+        print("JARVIS : Activation detectee.")
+
+        question = extraire_question(texte)
+
+        if not question:
+            parler("Oui Monsieur, je vous ecoute.")
+
+            print(
+                "JARVIS : En attente de votre question..."
+            )
+
+            question = ecouter(7)
+
+        print("VOUS :", question)
+
+        if not question:
+            parler("Je n'ai pas entendu votre question.")
+            print("JARVIS : En attente de mon nom.")
+            continue
+
+        if "au revoir" in normaliser(question):
+            parler("Au revoir Monsieur.")
+            break
+
+        print("JARVIS : Reflexion en cours...")
+
+        reponse = repondre(question)
+
+        print("JARVIS :", reponse)
+
+        parler(reponse)
+
+        print("")
+        print("JARVIS : En attente de mon nom.")
+        print("")
+
+        time.sleep(0.5)
+
+except KeyboardInterrupt:
+    print("")
+    print("JARVIS : Arret demande.")
+
+except Exception as erreur:
+    print("ERREUR JARVIS :", erreur)
