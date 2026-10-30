@@ -30,3 +30,4 @@ backups/
 
 # Fichier accidentel
 -files*
+jarvis-audit-*.json
