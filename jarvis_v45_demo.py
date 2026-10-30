@@ -1,6 +1,6 @@
 """Initialiser uniquement une nouvelle base fictive, sans écraser de fichier."""
 import sqlite3
-from jarvis_v45_core import DATA, DB
+from jarvis_v45_core import DATA, DB, sqlite_connection
 
 
 def main():
@@ -8,7 +8,7 @@ def main():
     # Création exclusive avant toute connexion SQLite.
     with DB.open('xb'):
         pass
-    with sqlite3.connect(DB) as db:
+    with sqlite_connection(DB, readonly=False) as db:
         db.executescript("""
         CREATE TABLE clients(id INTEGER PRIMARY KEY, nom TEXT NOT NULL, telephone TEXT, adresse TEXT);
         CREATE TABLE catalogue(id INTEGER PRIMARY KEY, designation TEXT NOT NULL, unite TEXT, prix_centimes INTEGER, actif INTEGER);

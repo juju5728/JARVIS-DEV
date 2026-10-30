@@ -1,6 +1,7 @@
 """V45: configuration commune, calcul en centimes et stockage atomique local."""
 import json
 import os
+import sqlite3
 import tempfile
 import threading
 from contextlib import contextmanager
@@ -48,8 +49,8 @@ def lock(path):
     with mutex, path.open('a+b') as handle:
         if os.name == 'nt':
             import msvcrt
-            if handle.seek(0, 2) == 0:
-                handle.write(b'0'); handle.flush()
+            # Windows permet de verrouiller un octet au-delà de EOF.
+            # Ne pas écrire dans cet octet avant d'avoir acquis le verrou.
             handle.seek(0)
             msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
         else:
@@ -82,5 +83,21 @@ def atomic_json(path, value):
 
 
 def read_json(path):
-    # Les lecteurs voient l'ancienne ou la nouvelle version complète via replace.
-    return json.loads(Path(path).read_text(encoding='utf-8'))
+    # Windows peut refuser open/replace pendant qu'un autre handle est ouvert.
+    # Le même verrou protège ouverture, lecture, fermeture et remplacement.
+    path = Path(path)
+    with lock(path.with_suffix(path.suffix+'.lock')):
+        return json.loads(path.read_text(encoding='utf-8'))
+
+
+@contextmanager
+def sqlite_connection(path, *, readonly=True):
+    """Transaction ET fermeture déterministe, y compris sur exception."""
+    path = Path(path).resolve()
+    target = path.as_uri()+'?mode=ro' if readonly else str(path)
+    connection = sqlite3.connect(target, uri=readonly)
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()

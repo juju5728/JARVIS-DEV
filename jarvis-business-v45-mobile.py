@@ -11,7 +11,7 @@ from pathlib import Path
 import unicodedata
 
 ROOT = Path(__file__).resolve().parent
-from jarvis_v45_core import DB, DATA, atomic_json, read_json, calculate, line_amount, lock
+from jarvis_v45_core import sqlite_connection, DB, DATA, atomic_json, read_json, calculate, line_amount, lock
 DRAFTS = DATA / 'brouillons-v45'
 PDFS = DATA / 'pdf-v45'
 SETTINGS = DATA / 'parametres-v45.json'
@@ -52,7 +52,7 @@ def norm(s):
 
 def read_db():
     if not DB.is_file(): raise FileNotFoundError('Base Business introuvable : '+str(DB))
-    with sqlite3.connect('file:'+DB.as_posix()+'?mode=ro',uri=True) as db:
+    with sqlite_connection(DB) as db:
         clients=[{'id':r[0],'nom':r[1]} for r in db.execute('SELECT id,nom FROM clients ORDER BY nom')]
         cat=[{'id':r[0],'designation':r[1],'unite':r[2],'prix_ht_centimes':r[3]} for r in db.execute('SELECT id,designation,unite,prix_centimes FROM catalogue WHERE actif=1 ORDER BY designation')]
     return clients,cat

@@ -11,7 +11,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from datetime import datetime
 from html import escape
 
-from jarvis_v45_core import DB, DATA, calculate, line_amount
+from jarvis_v45_core import sqlite_connection, DB, DATA, calculate, line_amount, read_json
 ROOT = Path(__file__).resolve().parent
 DRAFTS = DATA / 'brouillons-v45'
 
@@ -40,7 +40,7 @@ def calc(lines, vat):
 def client_info(cid):
     if not DB.exists(): return None
     try:
-        with sqlite3.connect(f'file:{DB.as_posix()}?mode=ro',uri=True) as db:
+        with sqlite_connection(DB) as db:
             return db.execute('SELECT nom,telephone,adresse FROM clients WHERE id=?',(cid,)).fetchone()
     except sqlite3.Error:
         return None
@@ -136,7 +136,7 @@ class App:
         if n<0:return messagebox.showwarning('Brouillon','Aucun brouillon trouvé. Enregistre d’abord un brouillon dans V38.')
         p=self.paths[n]
         try:
-            obj=json.loads(p.read_text(encoding='utf-8'))
+            obj=read_json(p)
             if obj.get('etat')!='BROUILLON_NON_EMIS' or not isinstance(obj.get('lignes'),list) or not obj['lignes']:
                 raise ValueError('Brouillon V38 non reconnu')
             clean=[]

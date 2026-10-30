@@ -25,19 +25,30 @@ def module(name, filename):
     return mod
 
 
-def writer(path, count):
+def writer(path, count, barrier=None):
     from jarvis_v45_core import atomic_json
+    if barrier is not None:barrier.wait(timeout=20)
     for i in range(count):atomic_json(Path(path),{'iteration':i,'fictif':'x'*1000})
+
+
+def increment_locked(path, count):
+    from jarvis_v45_core import lock
+    path=Path(path)
+    for _ in range(count):
+        with lock(path.with_suffix('.lock')):
+            value=int(path.read_text(encoding='utf-8'))
+            path.write_text(str(value+1),encoding='utf-8')
 
 
 class V45Tests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        with sqlite3.connect(core.DB) as db:
+        with core.sqlite_connection(core.DB, readonly=False) as db:
             db.executescript("CREATE TABLE clients(id INTEGER PRIMARY KEY,nom TEXT,telephone TEXT,adresse TEXT); CREATE TABLE catalogue(id INTEGER PRIMARY KEY,designation TEXT,unite TEXT,prix_centimes INTEGER,actif INTEGER); INSERT INTO clients VALUES(1,'Client Fictif','','Adresse de démonstration'); INSERT INTO catalogue VALUES(1,'Main œuvre','heure',100,1);")
         cls.web=module('v45web','jarvis-business-v45-mobile.py')
         cls.pdf=module('v45pdf','jarvis-business-v45-pdf.py')
         cls.server=cls.web.ThreadingHTTPServer(('127.0.0.1',0),cls.web.Handler)
+        cls.server.daemon_threads=False  # server_close attend aussi les requêtes actives
         cls.thread=threading.Thread(target=cls.server.serve_forever,daemon=True);cls.thread.start()
         cls.url='http://127.0.0.1:'+str(cls.server.server_port)
         # Ne pas envoyer les requêtes loopback au proxy Cloud.
@@ -151,6 +162,116 @@ class V45Tests(unittest.TestCase):
             before=(Path(demo)/'business.db').read_bytes()
             self.assertNotEqual(run('jarvis_v45_demo.py').returncode,0)
             self.assertEqual((Path(demo)/'business.db').read_bytes(),before)
+
+    def test_reader_waits_for_writer_lock(self):
+        path=Path(TEMP.name)/'held.json';core.atomic_json(path,{'version':1})
+        started=threading.Event();finished=threading.Event()
+        def read():
+            started.set()
+            result=core.read_json(path)
+            finished.set()
+            return result
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            with core.lock(path.with_suffix('.json.lock')):
+                future=pool.submit(read)
+                self.assertTrue(started.wait(5))
+                self.assertFalse(finished.wait(.1),'Le lecteur doit attendre le verrou')
+            self.assertEqual(future.result(timeout=5),{'version':1})
+
+    def test_process_readers_and_writers(self):
+        path=Path(TEMP.name)/'shared.json';core.atomic_json(path,{'iteration':0,'fictif':'x'*1000})
+        ctx=multiprocessing.get_context('spawn')
+        barrier=ctx.Barrier(5)
+        processes=[ctx.Process(target=writer,args=(str(path),40,barrier)) for _ in range(4)]
+        try:
+            for process in processes:process.start()
+            barrier.wait(timeout=20)
+            for _ in range(100):self.assertEqual(len(core.read_json(path)['fictif']),1000)
+            for process in processes:
+                process.join(30);self.assertEqual(process.exitcode,0)
+        finally:
+            for process in processes:
+                if process.is_alive():process.terminate();process.join(5)
+                process.close()
+        self.assertFalse(list(path.parent.glob('.shared.json*.tmp')))
+
+    def test_process_lock_excludes_simultaneous_updates(self):
+        path=Path(TEMP.name)/'counter.txt';path.write_text('0',encoding='utf-8')
+        ctx=multiprocessing.get_context('spawn')
+        processes=[ctx.Process(target=increment_locked,args=(str(path),30)) for _ in range(4)]
+        try:
+            for process in processes:process.start()
+            for process in processes:
+                process.join(30);self.assertEqual(process.exitcode,0)
+        finally:
+            for process in processes:
+                if process.is_alive():process.terminate();process.join(5)
+                process.close()
+        self.assertEqual(path.read_text(encoding='utf-8'),'120')
+
+    def test_json_exception_releases_lock(self):
+        path=Path(TEMP.name)/'invalid.json';core.atomic_json(path,{'ok':True})
+        path.write_text('{invalid',encoding='utf-8')
+        with self.assertRaises(json.JSONDecodeError):core.read_json(path)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            pool.submit(core.atomic_json,path,{'recovered':True}).result(timeout=5)
+        self.assertEqual(core.read_json(path),{'recovered':True})
+
+    def test_sqlite_connection_closes_on_success_and_exception(self):
+        # Garder volontairement la référence : le GC ne doit pas assurer close().
+        path=Path(TEMP.name)/'explicit-close.db'
+        for failing in (False,True):
+            try:
+                with core.sqlite_connection(path,readonly=False) as connection:
+                    connection.execute('CREATE TABLE IF NOT EXISTS fictif(id INTEGER)')
+                    if failing:raise RuntimeError('simulated failure')
+            except RuntimeError:
+                self.assertTrue(failing)
+            with self.assertRaises(sqlite3.ProgrammingError):connection.execute('SELECT 1')
+            renamed=path.with_suffix('.renamed');path.rename(renamed);renamed.unlink()
+
+    def test_sqlite_readonly_and_transactions(self):
+        path=Path(TEMP.name)/'transactions.db'
+        with core.sqlite_connection(path,readonly=False) as connection:
+            connection.execute('CREATE TABLE fictif(id INTEGER)')
+            connection.execute('INSERT INTO fictif VALUES(1)')
+        with self.assertRaises(RuntimeError):
+            with core.sqlite_connection(path,readonly=False) as connection:
+                connection.execute('INSERT INTO fictif VALUES(2)')
+                raise RuntimeError('rollback')
+        with core.sqlite_connection(path) as connection:
+            self.assertEqual(connection.execute('SELECT id FROM fictif').fetchall(),[(1,)])
+            with self.assertRaises(sqlite3.OperationalError):connection.execute('DELETE FROM fictif')
+        path.unlink()
+
+    def test_application_readers_close_connections(self):
+        from unittest.mock import patch
+        connections=[];connect=sqlite3.connect
+        def track(*args,**kwargs):
+            connection=connect(*args,**kwargs);connections.append(connection);return connection
+        with patch('jarvis_v45_core.sqlite3.connect',side_effect=track):
+            for _ in range(5):
+                self.web.read_db();self.pdf.client_info(1)
+        self.assertEqual(len(connections),10)
+        for connection in connections:
+            with self.assertRaises(sqlite3.ProgrammingError):connection.execute('SELECT 1')
+        # rename est un vrai contrôle de libération des handles sous Windows.
+        renamed=core.DB.with_suffix('.released')
+        core.DB.rename(renamed);renamed.rename(core.DB)
+
+    def test_application_readers_close_on_query_error(self):
+        from unittest.mock import patch
+        path=Path(TEMP.name)/'missing-schema.db'
+        with core.sqlite_connection(path,readonly=False):pass
+        connections=[];connect=sqlite3.connect
+        def track(*args,**kwargs):
+            connection=connect(*args,**kwargs);connections.append(connection);return connection
+        with patch('jarvis_v45_core.sqlite3.connect',side_effect=track), patch.object(self.web,'DB',path), patch.object(self.pdf,'DB',path):
+            with self.assertRaises(sqlite3.OperationalError):self.web.read_db()
+            self.assertIsNone(self.pdf.client_info(1))
+        for connection in connections:
+            with self.assertRaises(sqlite3.ProgrammingError):connection.execute('SELECT 1')
+        path.unlink()
 
     def test_settings_and_analyze(self):
         self.request('/api/settings',{'tarif_horaire_ht':'42,50'})
