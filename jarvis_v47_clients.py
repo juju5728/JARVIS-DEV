@@ -45,3 +45,21 @@ def fiche_client(db_path: Path, drafts_dir: Path, client_id: int) -> dict:
         "id": row[0], "nom": row[1], "telephone": row[2], "adresse": row[3],
         "historique": history[:50],
     }
+
+
+def ajouter_client_fictif(db_path: Path, *, nom: str, telephone: str = "", adresse: str = "") -> int:
+    """Ajoute un client fictif avec champs strictement bornés, sans modifier les fiches existantes."""
+    champs = (nom, telephone, adresse)
+    if any(not isinstance(v, str) for v in champs):
+        raise ValueError("Les champs du client doivent être du texte.")
+    nom, telephone, adresse = (v.strip() for v in champs)
+    if not (2 <= len(nom) <= 120) or len(telephone) > 30 or len(adresse) > 250:
+        raise ValueError("Nom requis (2 à 120 caractères), téléphone (30 max), adresse (250 max).")
+    if any(ord(ch) < 32 and ch not in "\\n\\t" for v in (nom, telephone, adresse) for ch in v):
+        raise ValueError("Caractères de contrôle interdits.")
+    with sqlite_connection(db_path, readonly=False) as con:
+        cursor = con.execute(
+            "INSERT INTO clients (nom, telephone, adresse) VALUES (?, ?, ?)",
+            (nom, telephone, adresse)
+        )
+        return cursor.lastrowid
