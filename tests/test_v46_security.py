@@ -162,6 +162,21 @@ class V46LocalSecurityTests(unittest.TestCase):
         self.assertEqual(line["prix_ht_centimes"], 5500)
         self.assertNotIn("prix_catalogue_centimes", line)
 
+    def test_v47_client_page_is_auth_protected(self):
+        with self.request("/") as response:
+            html = response.read().decode("utf-8")
+            self.assertIn("Mes clients", html)
+            self.assertIn("showClientDetails", html)
+        self.assert_forbidden("/api/client/1")
+        with self.request("/api/client/1", key=True) as response:
+            item = json.load(response)
+            self.assertEqual(item["nom"], "Client Fictif V46")
+            self.assertEqual(item["historique"], [])
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self.request("/api/client/999", key=True)
+        ctx.exception.close()
+        self.assertEqual(ctx.exception.code, 400)
+
     def test_preview_requires_header(self):
         payload = {
             "client_id": 1,
