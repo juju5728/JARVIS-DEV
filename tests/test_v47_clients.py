@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from jarvis_v45_core import atomic_json
-from jarvis_v47_clients import fiche_client, ajouter_client_fictif
+from jarvis_v47_clients import fiche_client, ajouter_client_fictif, modifier_client_fictif
 
 
 class FichesClientsTests(unittest.TestCase):
@@ -46,6 +46,26 @@ class FichesClientsTests(unittest.TestCase):
                 ajouter_client_fictif(self.db, nom=nom)
         with self.assertRaises(ValueError):
             ajouter_client_fictif(self.db, nom="Client fictif", telephone="1"*31)
+
+    def test_modify_client_keeps_history_and_identifier(self):
+        self.draft("1", 1)
+        modifier_client_fictif(self.db, 1, nom="Client fictif A modifié",
+                              telephone="0123456789", adresse="Adresse modifiée")
+        fiche=fiche_client(self.db, self.drafts, 1)
+        self.assertEqual(fiche["nom"], "Client fictif A modifié")
+        self.assertEqual(fiche["telephone"], "0123456789")
+        self.assertEqual(fiche["adresse"], "Adresse modifiée")
+        self.assertEqual(len(fiche["historique"]), 1)
+        self.assertEqual(fiche_client(self.db, self.drafts, 2)["nom"], "Client fictif B")
+
+    def test_modify_rejects_unknown_or_invalid_client(self):
+        for cid in (0, "1", True, 999):
+            with self.subTest(cid=cid), self.assertRaises(ValueError):
+                modifier_client_fictif(self.db, cid, nom="Nom valide")
+        for name in ("", "X", "Y"*121):
+            with self.subTest(name=name[:5]), self.assertRaises(ValueError):
+                modifier_client_fictif(self.db, 1, nom=name)
+        self.assertEqual(fiche_client(self.db, self.drafts, 1)["nom"], "Client fictif A")
 
     def test_fiche_and_client_isolation(self):
         self.draft("1", 1)
