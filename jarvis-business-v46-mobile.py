@@ -78,6 +78,8 @@ def analyze(text,clients,cat):
         hourly=[p for p in cat if 'main' in norm(p['designation']).split() and 'oeuvre' in norm(p['designation']).split() and norm(p['unite']) in ('heure','h')]
         if len(hourly)==1:
             p=hourly[0]
+            # Le catalogue garde son tarif explicite; le tarif horaire global
+            # est un repli seulement lorsqu'aucune ligne horaire unique n'existe.
             lines.append({'designation':p['designation'],'unite':'heure','quantite':h,'prix_ht_centimes':p['prix_ht_centimes']})
         else:
             setting=load_settings()['tarif_horaire_ht']
@@ -95,7 +97,10 @@ def valid_email(value):
 def validate(payload):
     clients,_=read_db()
     ids={x['id'] for x in clients}
-    cid=int(payload['client_id'])
+    try:
+        cid=int(payload.get('client_id', ''))
+    except (ValueError, TypeError, KeyError):
+        raise ValueError('Choisis un client existant avant de calculer le devis.') from None
     if cid not in ids:raise ValueError('Choisis un client existant.')
     raw=payload.get('lignes')
     if not isinstance(raw,list) or not 1<=len(raw)<=40:raise ValueError('Il faut entre 1 et 40 lignes.')
