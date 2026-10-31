@@ -115,6 +115,30 @@ class V46LocalSecurityTests(unittest.TestCase):
         self.assert_forbidden("/health", key=True, headers={"Host": "malicious.example"})
         self.assert_forbidden("/api/data", key=True, headers={"Host": "127.0.0.1:9999"})
 
+    def test_missing_client_reports_friendly_error(self):
+        payload = {
+            "client_id": "",
+            "lignes": [{"designation": "Essai", "unite": "unité", "quantite": "1", "prix_ht": "10"}],
+            "tva": "20",
+        }
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self.request("/api/preview", key=True, data=payload)
+        with ctx.exception as response:
+            self.assertEqual(response.code, 400)
+            self.assertIn("Choisis un client existant", json.load(response)["error"])
+        with self.assertRaises(ValueError) as ctx:
+            self.web.validate(payload)
+        self.assertIn("Choisis un client existant", str(ctx.exception))
+
+    def test_catalogue_hourly_rate_is_not_silently_overridden(self):
+        clients = [{"id": 1, "nom": "Client Fictif V46"}]
+        catalogue = [{
+            "id": 1, "designation": "Main-d’œuvre plomberie",
+            "unite": "heure", "prix_ht_centimes": 4250,
+        }]
+        result = self.web.analyze("deux heures de main d’œuvre", clients, catalogue)
+        self.assertEqual(result["lignes"][0]["prix_ht_centimes"], 4250)
+
     def test_preview_requires_header(self):
         payload = {
             "client_id": 1,
