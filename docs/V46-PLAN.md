@@ -1,7 +1,7 @@
 # JARVIS Business V46 — accès mobile sécurisé (cadrage)
 
 ## Point de départ
-Branche créée depuis le code V45 de la PR #1 (non fusionnée). Ne pas modifier V44 ni les bases originales. Cette première étape est une spécification, **pas une implémentation ni un service accessible depuis Internet**.
+Branche créée depuis le code V45 de la PR #1 (non fusionnée). Ne pas modifier V44 ni les bases originales. Un prototype local V46 a été ajouté sur cette branche ; **ce n'est pas encore un service distant sécurisé ni une application de production**.
 
 ## Objectif
 Permettre ultérieurement la création, la vérification et le téléchargement de devis fictifs depuis un iPhone hors domicile, sans exposer le serveur prototype HTTP sur Internet.
@@ -28,7 +28,7 @@ Permettre ultérieurement la création, la vérification et le téléchargement 
 - Validation manuelle des essais réseau/iPhone et revue de sécurité.
 
 ## État
-Cadrage initial seulement. Aucun code V46 déployé. Ne pas fusionner cette branche sans développement, tests et vérification sur appareil réel.
+Prototype local de déverrouillage et tests ajoutés, sans déploiement. La validation CI, la revue de sécurité et les tests iPhone restent nécessaires avant toute fusion.
 
 ## Prototype local V46 ajouté — 31 octobre 2026
 
