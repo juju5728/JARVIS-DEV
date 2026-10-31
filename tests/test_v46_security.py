@@ -130,14 +130,37 @@ class V46LocalSecurityTests(unittest.TestCase):
             self.web.validate(payload)
         self.assertIn("Choisis un client existant", str(ctx.exception))
 
-    def test_catalogue_hourly_rate_is_not_silently_overridden(self):
+    def test_saved_hourly_rate_has_priority_and_catalogue_remains_available(self):
         clients = [{"id": 1, "nom": "Client Fictif V46"}]
         catalogue = [{
             "id": 1, "designation": "Main-d’œuvre plomberie",
             "unite": "heure", "prix_ht_centimes": 4250,
         }]
+        self.web.save_settings({"tarif_horaire_ht": "55"})
         result = self.web.analyze("deux heures de main d’œuvre", clients, catalogue)
-        self.assertEqual(result["lignes"][0]["prix_ht_centimes"], 4250)
+        line = result["lignes"][0]
+        self.assertEqual(line["prix_ht_centimes"], 5500)
+        self.assertEqual(line["prix_catalogue_centimes"], 4250)
+        self.assertEqual(line["quantite"], 2)
+        self.assertIn("useCatalogueRate", self.web.HTML)
+        self.assertIn("Utiliser le tarif catalogue", self.web.HTML)
+
+    def test_catalogue_is_fallback_when_no_global_hourly_rate(self):
+        clients = [{"id": 1, "nom": "Client Fictif V46"}]
+        catalogue = [{
+            "id": 1, "designation": "Main-d’œuvre plomberie",
+            "unite": "heure", "prix_ht_centimes": 4250,
+        }]
+        self.web.save_settings({"tarif_horaire_ht": ""})
+        line = self.web.analyze("deux heures de main d’œuvre", clients, catalogue)["lignes"][0]
+        self.assertEqual(line["prix_ht_centimes"], 4250)
+        self.assertEqual(line["prix_catalogue_centimes"], 4250)
+
+    def test_saved_hourly_rate_works_without_catalogue_line(self):
+        self.web.save_settings({"tarif_horaire_ht": "55"})
+        line = self.web.analyze("deux heures de main d’œuvre", [], [])["lignes"][0]
+        self.assertEqual(line["prix_ht_centimes"], 5500)
+        self.assertNotIn("prix_catalogue_centimes", line)
 
     def test_preview_requires_header(self):
         payload = {
