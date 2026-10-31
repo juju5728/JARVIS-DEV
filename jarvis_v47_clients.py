@@ -63,3 +63,24 @@ def ajouter_client_fictif(db_path: Path, *, nom: str, telephone: str = "", adres
             (nom, telephone, adresse)
         )
         return cursor.lastrowid
+
+
+def modifier_client_fictif(db_path: Path, client_id: int, *, nom: str, telephone: str = "", adresse: str = "") -> None:
+    """Modifie uniquement les coordonnées du client, jamais son identifiant ou ses brouillons."""
+    if type(client_id) is not int or client_id <= 0:
+        raise ValueError("Identifiant client invalide.")
+    champs = (nom, telephone, adresse)
+    if any(not isinstance(v, str) for v in champs):
+        raise ValueError("Les champs du client doivent être du texte.")
+    nom, telephone, adresse = (v.strip() for v in champs)
+    if not (2 <= len(nom) <= 120) or len(telephone) > 30 or len(adresse) > 250:
+        raise ValueError("Nom requis (2 à 120 caractères), téléphone (30 max), adresse (250 max).")
+    if any(ord(ch) < 32 and ch not in "\\n\\t" for v in (nom, telephone, adresse) for ch in v):
+        raise ValueError("Caractères de contrôle interdits.")
+    with sqlite_connection(db_path, readonly=False) as con:
+        updated = con.execute(
+            "UPDATE clients SET nom=?, telephone=?, adresse=? WHERE id=?",
+            (nom, telephone, adresse, client_id)
+        )
+        if updated.rowcount != 1:
+            raise ValueError("Client introuvable.")
