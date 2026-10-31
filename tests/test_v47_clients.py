@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from jarvis_v45_core import atomic_json
-from jarvis_v47_clients import fiche_client
+from jarvis_v47_clients import fiche_client, ajouter_client_fictif
 
 
 class FichesClientsTests(unittest.TestCase):
@@ -30,6 +30,22 @@ class FichesClientsTests(unittest.TestCase):
             "client_id": cid, "cree_le": "2026-10-31T12:00:00",
             "document": "Devis brouillon", "etat": "BROUILLON_NON_EMIS"
         })
+
+    def test_add_synthetic_client_and_read_back(self):
+        new_id=ajouter_client_fictif(self.db, nom="Client fictif C",
+                                    telephone="0000000000", adresse="Adresse test")
+        self.assertGreater(new_id, 2)
+        result=fiche_client(self.db, self.drafts, new_id)
+        self.assertEqual(result["nom"], "Client fictif C")
+        self.assertEqual(result["historique"], [])
+        self.assertEqual(fiche_client(self.db, self.drafts, 1)["nom"], "Client fictif A")
+
+    def test_reject_invalid_new_client(self):
+        for nom in ("", "A", "X"*121):
+            with self.subTest(nom=nom[:8]), self.assertRaises(ValueError):
+                ajouter_client_fictif(self.db, nom=nom)
+        with self.assertRaises(ValueError):
+            ajouter_client_fictif(self.db, nom="Client fictif", telephone="1"*31)
 
     def test_fiche_and_client_isolation(self):
         self.draft("1", 1)
