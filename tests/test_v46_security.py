@@ -3,6 +3,7 @@ import importlib.util
 import json
 from pathlib import Path
 import sqlite3
+from contextlib import closing
 import shutil
 import subprocess
 import tempfile
@@ -31,7 +32,7 @@ class V46LocalSecurityTests(unittest.TestCase):
         cls.web.DRAFTS = base / "brouillons-v46"
         cls.web.PDFS = base / "pdf-v46"
         cls.web.SETTINGS = base / "parametres-v46.json"
-        with sqlite3.connect(cls.web.DB) as db:
+        with closing(sqlite3.connect(cls.web.DB)) as db:
             db.executescript(
                 "CREATE TABLE clients(id INTEGER PRIMARY KEY, nom TEXT);"
                 "CREATE TABLE catalogue(id INTEGER PRIMARY KEY, designation TEXT, unite TEXT, prix_centimes INTEGER, actif INTEGER);"
