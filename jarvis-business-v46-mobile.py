@@ -130,7 +130,7 @@ def validate(payload):
 HTML = r'''<!doctype html><html lang="fr"><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta charset="utf-8"><title>JARVIS Business Mobile V46 (local)</title><style>
 :root{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#e8faff;background:#071724}body{margin:0}main{max-width:610px;margin:auto;padding:20px 14px 65px}h1{color:#61edcc;font-size:24px;margin:8px 0}small,.hint{color:#a8bfca;font-size:13px;line-height:1.5}.panel{background:#102b3d;border:1px solid #205569;border-radius:16px;padding:16px;margin:13px 0}label{display:block;margin:12px 0 6px;color:#c3e2eb;font-size:14px}input,select,textarea{width:100%;box-sizing:border-box;border:1px solid #477286;border-radius:9px;padding:12px;background:#f9fdff;color:#132a36;font-size:16px}textarea{min-height:100px}button{cursor:pointer;border:0;background:#20cfae;color:#05251e;border-radius:10px;padding:12px 14px;font-size:15px;font-weight:700;margin:8px 0}button.secondary{background:#254e65;color:white}button.warn{background:#743846;color:#fff}.line{background:#16384a;border-radius:12px;padding:12px;margin:12px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.row button{flex-shrink:0}.total{font-size:22px;color:#65f5ce;font-weight:bold}.notice{padding:10px;background:#3d3220;border-radius:8px;color:#ffda86;font-size:13px}.ok{color:#6ef6bd}#status{white-space:pre-wrap}a{color:#80e3ff}button:disabled{opacity:.5}</style></head><body><main><h1>J.A.R.V.I.S / BUSINESS V46</h1><div class="hint">Prototype mobile local • aperçu et PDF brouillon • partage manuel du PDF • aucun envoi automatique</div><div class="notice">DÉMONSTRATION : connexion HTTP non chiffrée. Utilise uniquement des données fictives sur ce PC (127.0.0.1). Aucun accès iPhone distant n'est activé.</div>
 <section id="unlock" class="panel"><h3>Déverrouillage local</h3><p class="hint">Saisis la clé affichée séparément dans la fenêtre CMD au démarrage. Elle reste en mémoire uniquement, jamais dans l’URL ni dans le stockage du navigateur.</p><label>Clé de session</label><input id="accessKey" type="password" autocomplete="off" spellcheck="false"><button onclick="unlock()">Déverrouiller</button><p id="unlockStatus" class="hint"></p></section><div id="workspace" hidden><section class="panel"><h3>Tarifs de démonstration</h3><p class="hint">Tarif horaire par défaut (modifiable à tout moment). Ce tarif n’est jamais vérifié auprès d’un fournisseur.</p><label>Tarif horaire HT (€)</label><div class="row"><input id="hourRate" inputmode="decimal" placeholder="Ex. 55"><button class="secondary" onclick="saveRate()">Mémoriser</button></div><p id="rateStatus" class="hint"></p></section>
-<section class="panel"><h3>Mes clients — V47 (lecture seule)</h3><p class="hint">Coordonnées et historique des brouillons fictifs du client sélectionné. Aucun changement dans la base.</p><button class="secondary" onclick="showClientDetails()">Voir la fiche du client sélectionné</button><div id="clientDetails" class="hint" aria-live="polite"></div><details><summary>Ajouter un client fictif</summary><label>Nom du client fictif</label><input id="newClientName" maxlength="120"><label>Téléphone fictif</label><input id="newClientPhone" maxlength="30"><label>Adresse fictive</label><input id="newClientAddress" maxlength="250"><button onclick="createDemoClient()">Ajouter le client fictif</button><p id="newClientStatus" class="hint" aria-live="polite"></p></details></section>
+<section class="panel"><h3>Mes clients — V47 (lecture seule)</h3><p class="hint">Coordonnées et historique des brouillons fictifs du client sélectionné. Aucun changement dans la base.</p><button class="secondary" onclick="showClientDetails()">Voir la fiche du client sélectionné</button><div id="clientDetails" class="hint" aria-live="polite"></div><details><summary>Modifier le client sélectionné (fictif)</summary><label>Nom</label><input id="editClientName" maxlength="120"><label>Téléphone</label><input id="editClientPhone" maxlength="30"><label>Adresse</label><input id="editClientAddress" maxlength="250"><button class="secondary" onclick="loadClientEdit()">Charger les coordonnées</button><button onclick="saveClientEdit()">Enregistrer les modifications</button><p id="editClientStatus" class="hint" aria-live="polite"></p></details><details><summary>Ajouter un client fictif</summary><label>Nom du client fictif</label><input id="newClientName" maxlength="120"><label>Téléphone fictif</label><input id="newClientPhone" maxlength="30"><label>Adresse fictive</label><input id="newClientAddress" maxlength="250"><button onclick="createDemoClient()">Ajouter le client fictif</button><p id="newClientStatus" class="hint" aria-live="polite"></p></details></section>
 <section class="panel"><h3>1. Dicter l'intervention</h3><p class="hint">Sur iPhone : touche le champ, puis utilise le micro du clavier iOS. Le bouton microphone web ne fonctionne que sur les navigateurs compatibles et autorisés.</p><textarea id="speech" placeholder="Prépare un devis pour Monsieur Dupont, remplacement mitigeur et deux heures de main d’œuvre..."></textarea><div class="row"><button id="mic" class="secondary" onclick="startVoice()">🎤 Micro navigateur</button><button onclick="analyzeText()">Analyser</button></div><p id="voicestatus" class="hint"></p></section>
 <section class="panel"><h3>2. Vérifier et corriger</h3><label>Client</label><select id="client"></select><label>Adresse e-mail du destinataire (fictive pour ce test)</label><input id="email" type="email" inputmode="email" autocomplete="off" placeholder="client-test@example.com"><p class="hint">Le destinataire doit être vérifié avant tout partage. Aucun e-mail n’est envoyé automatiquement.</p><label>Document</label><select id="doc"><option>Devis brouillon</option><option>Facture préparatoire — non émise</option></select><div id="lines"></div><button class="secondary" onclick="addLine()">+ Ajouter une ligne</button><label>TVA de simulation (à vérifier)</label><select id="vat" onchange="render()"><option value="20">20 %</option><option value="10">10 %</option><option value="5.5">5,5 %</option><option value="0">0 %</option></select><div id="totals"></div><button class="secondary" onclick="showPreview()">Aperçu avant enregistrement</button><div id="preview" class="line" style="display:none"></div><label><input id="confirmed" type="checkbox" style="width:auto"> J'ai vérifié le client, les désignations, les quantités, les tarifs et le taux de TVA.</label><button onclick="save()">Enregistrer le brouillon</button><p id="status" class="hint"></p><div id="pdf"></div></section>
 </div></main><script>
@@ -144,6 +144,27 @@ async function unlock(){
  KEY=candidate;
  try{await init();el('accessKey').value='';el('unlock').hidden=true;el('workspace').hidden=false;render();}
  catch(e){KEY='';el('unlockStatus').textContent='Clé refusée ou service indisponible.';}
+}
+async function loadClientEdit(){
+ const id=el('client').value;
+ if(!id){el('editClientStatus').textContent='Sélectionne un client.';return;}
+ try{
+  const c=await api('/api/client/'+encodeURIComponent(id));
+  el('editClientName').value=c.nom;el('editClientPhone').value=c.telephone;
+  el('editClientAddress').value=c.adresse;
+  el('editClientStatus').textContent='Coordonnées chargées.';
+ }catch(e){el('editClientStatus').textContent=e.message;}
+}
+async function saveClientEdit(){
+ const id=el('client').value;
+ if(!id){el('editClientStatus').textContent='Sélectionne un client.';return;}
+ if(!confirm('Modifier les coordonnées du client fictif sélectionné ?'))return;
+ try{
+  await api('/api/client/update',{id:Number(id),nom:el('editClientName').value,
+    telephone:el('editClientPhone').value,adresse:el('editClientAddress').value});
+  await init();el('client').value=id;await showClientDetails();
+  el('editClientStatus').textContent='Coordonnées modifiées. Brouillons conservés.';
+ }catch(e){el('editClientStatus').textContent=e.message;}
 }
 async function createDemoClient(){
  const info=el('newClientStatus');
@@ -294,6 +315,10 @@ class Handler(BaseHTTPRequestHandler):
                 from jarvis_v47_clients import ajouter_client_fictif
                 new_id=ajouter_client_fictif(DB,nom=obj.get('nom',''),telephone=obj.get('telephone',''),adresse=obj.get('adresse',''))
                 return self.send(200,{'id':new_id})
+            if path=='/api/client/update':
+                from jarvis_v47_clients import modifier_client_fictif
+                modifier_client_fictif(DB,obj.get('id'),nom=obj.get('nom',''),telephone=obj.get('telephone',''),adresse=obj.get('adresse',''))
+                return self.send(200,{'ok':True})
             if path=='/api/settings':
                 return self.send(200,save_settings(obj))
             if path=='/api/analyze':
