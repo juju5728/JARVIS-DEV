@@ -29,3 +29,24 @@ Permettre ultérieurement la création, la vérification et le téléchargement 
 
 ## État
 Cadrage initial seulement. Aucun code V46 déployé. Ne pas fusionner cette branche sans développement, tests et vérification sur appareil réel.
+
+## Prototype local V46 ajouté — 31 octobre 2026
+
+- Fichier autonome `jarvis-business-v46-mobile.py` ; V45 reste inchangé.
+- Écoute exclusivement sur `127.0.0.1:8770` (pas d'accès iPhone distant).
+- Le serveur affiche l'adresse locale **sans** `?key=` et imprime séparément une clé de session à saisir dans le formulaire. La page d'accueil ne contient pas le secret et les API n'acceptent que l'en-tête `X-Jarvis-Key` (pas de jeton en paramètre URL).
+- Le PDF est téléchargé via `fetch` avec en-tête d'authentification, puis URL `blob:` locale temporaire. Pas de secret dans les liens de téléchargement.
+- Contrôle strict de l'en-tête HTTP `Host` sur le port effectif, pour réduire le risque de DNS rebinding ; `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, CSP incluant `frame-ancestors 'none'`.
+- Brouillons, PDF et paramètres V46 sont stockés dans des chemins distincts de V45, dans le répertoire de démonstration. Le catalogue et les clients fictifs de la base de démonstration restent partagés en lecture.
+- Tests automatisés : `tests/test_v46_security.py` (accès non authentifié, jeton URL refusé, en-tête Host, aperçu et téléchargement PDF fictif, absence de clé dans le HTML). Exécution prévue par le workflow `.github/workflows/v45.yml` sur Linux et Windows.
+
+### Lancement local (données fictives uniquement)
+
+1. Vérifier que la base fictive V45 a été créée par `python jarvis_v45_demo.py` dans un dossier de test, jamais sur des données réelles.
+2. Lancer `python jarvis-business-v46-mobile.py` depuis le dossier du projet.
+3. Ouvrir `http://127.0.0.1:8770/` sur **le même PC**, saisir la clé affichée dans CMD et déverrouiller.
+4. Tester l'aperçu et le téléchargement du PDF fictif. Ne jamais publier la clé, ouvrir un port de la box ou utiliser de vrais clients.
+
+### Limites avant toute utilisation distante
+
+Le prototype reste en HTTP local, avec un secret en mémoire JavaScript et une politique CSP permettant les scripts inline. **Ce n'est pas une authentification de production ni une application iPhone accessible hors domicile.** Il faut encore une solution HTTPS avec authentification individuelle, sessions révocables, protection contre la force brute, revue de sécurité, déploiement isolé et tests Safari. Ne pas exposer `8770` sur un réseau ou Internet.
