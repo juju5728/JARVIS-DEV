@@ -3,6 +3,8 @@ import importlib.util
 import json
 from pathlib import Path
 import sqlite3
+import shutil
+import subprocess
 import tempfile
 import threading
 import unittest
@@ -85,6 +87,17 @@ class V46LocalSecurityTests(unittest.TestCase):
         self.assertIn("URL.createObjectURL", html)
         self.assertIn("X-Jarvis-Key", html)
         self.assertNotIn("init();render();", html)
+
+    def test_embedded_javascript_parses_when_node_available(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node.js unavailable on this runner")
+        script = self.web.HTML.split("<script>", 1)[1].split("</script>", 1)[0]
+        result = subprocess.run(
+            [node, "--check"], input=script, capture_output=True,
+            text=True, timeout=10, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_query_key_is_not_authorization(self):
         self.assert_forbidden("/health")
