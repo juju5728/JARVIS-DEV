@@ -1,6 +1,7 @@
 """Tests V47 indépendants, sur données entièrement fictives."""
 import sqlite3
 import tempfile
+from contextlib import closing
 import unittest
 from pathlib import Path
 
@@ -16,7 +17,7 @@ class FichesClientsTests(unittest.TestCase):
         self.db = root / "clients.db"
         self.drafts = root / "brouillons-v46"
         self.drafts.mkdir()
-        with sqlite3.connect(self.db) as con:
+        with closing(sqlite3.connect(self.db)) as con:
             con.execute("CREATE TABLE clients (id INTEGER PRIMARY KEY, nom TEXT, telephone TEXT, adresse TEXT)")
             con.executemany("INSERT INTO clients VALUES(?,?,?,?)", [
                 (1, "Client fictif A", "0000000000", "Adresse fictive A"),
