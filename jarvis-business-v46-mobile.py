@@ -76,14 +76,18 @@ def analyze(text,clients,cat):
     h=hours(text)
     if h is not None:
         hourly=[p for p in cat if 'main' in norm(p['designation']).split() and 'oeuvre' in norm(p['designation']).split() and norm(p['unite']) in ('heure','h')]
-        if len(hourly)==1:
-            p=hourly[0]
-            # Le catalogue garde son tarif explicite; le tarif horaire global
-            # est un repli seulement lorsqu'aucune ligne horaire unique n'existe.
-            lines.append({'designation':p['designation'],'unite':'heure','quantite':h,'prix_ht_centimes':p['prix_ht_centimes']})
+        setting=load_settings()['tarif_horaire_ht']
+        catalogue=hourly[0] if len(hourly)==1 else None
+        if setting is not None:
+            # Priorite au tarif horaire global memorise; le prix catalogue reste accessible.
+            cents=int((Decimal(setting)*100).quantize(Decimal('1'),rounding=ROUND_HALF_UP))
         else:
-            setting=load_settings()['tarif_horaire_ht']
-            lines.append({'designation':'Main-d’œuvre plomberie','unite':'heure','quantite':h,'prix_ht_centimes':(int((Decimal(setting)*100).quantize(Decimal('1'),rounding=ROUND_HALF_UP)) if setting is not None else None)})
+            cents=catalogue['prix_ht_centimes'] if catalogue is not None else None
+        item={'designation':catalogue['designation'] if catalogue is not None else 'Main-d’œuvre plomberie',
+              'unite':'heure','quantite':h,'prix_ht_centimes':cents}
+        if catalogue is not None:
+            item['prix_catalogue_centimes']=catalogue['prix_ht_centimes']
+        lines.append(item)
     return {'client_id':cid,'document':'Facture préparatoire — non émise' if 'facture' in q else 'Devis brouillon','lignes':lines}
 
 def valid_email(value):
@@ -141,12 +145,13 @@ async function unlock(){
  catch(e){KEY='';el('unlockStatus').textContent='Clé refusée ou service indisponible.';}
 }
 function startVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){el('voicestatus').textContent='Micro web indisponible ici. Utilise la dictée du clavier iPhone.';return}const s=new SR();s.lang='fr-FR';s.onresult=e=>{el('speech').value+=(el('speech').value?' ':'')+e.results[0][0].transcript;el('voicestatus').textContent='Dictée ajoutée.'};s.onerror=e=>el('voicestatus').textContent='Micro indisponible : '+e.error+'. Utilise la dictée clavier.';s.start()}
-async function analyzeText(){try{const j=await api('/api/analyze',{texte:el('speech').value});lines=j.lignes.map(x=>({designation:x.designation,unite:x.unite,quantite:x.quantite,prix_ht:x.prix_ht_centimes===null?'':(x.prix_ht_centimes/100).toFixed(2)}));el('client').value=j.client_id||'';el('doc').value=j.document;el('email').value='';el('confirmed').checked=false;el('status').textContent='Suggestions à vérifier. Aucun tarif manquant n’a été inventé.';render()}catch(e){el('status').textContent=e.message}}
+async function analyzeText(){try{const j=await api('/api/analyze',{texte:el('speech').value});lines=j.lignes.map(x=>({designation:x.designation,unite:x.unite,quantite:x.quantite,prix_ht:x.prix_ht_centimes===null?'':(x.prix_ht_centimes/100).toFixed(2),prix_catalogue_centimes:x.prix_catalogue_centimes}));el('client').value=j.client_id||'';el('doc').value=j.document;el('email').value='';el('confirmed').checked=false;el('status').textContent='Suggestions à vérifier. Aucun tarif manquant n’a été inventé.';render()}catch(e){el('status').textContent=e.message}}
 async function saveRate(){try{const j=await api('/api/settings',{tarif_horaire_ht:el('hourRate').value});el('rateStatus').textContent='Tarif horaire mémorisé pour les prochains brouillons : '+(j.tarif_horaire_ht||'non défini')+' € HT.'}catch(e){el('rateStatus').textContent=e.message}}
 function addLine(){lines.push({designation:'',unite:'unité',quantite:1,prix_ht:''});render()}
 function edit(i,k,v){lines[i][k]=v;if(k==='prix_ht'&&v!==''&&lines[i].designation.includes('(tarif à saisir)')){lines[i].designation=lines[i].designation.replace(/\s*\(tarif à saisir\)/i,'');}el('confirmed').checked=false;el('preview').style.display='none';el('pdf').innerHTML='';totals()}
+function useCatalogueRate(i){const cents=lines[i].prix_catalogue_centimes;if(!Number.isInteger(cents))return;lines[i].prix_ht=(cents/100).toFixed(2);el('confirmed').checked=false;el('preview').style.display='none';el('pdf').innerHTML='';render()}
 function removeLine(i){lines.splice(i,1);render()}
-function render(){el('lines').innerHTML=lines.map((x,i)=>`<div class="line"><div class="row"><b>Ligne ${i+1}</b><button class="warn" onclick="removeLine(${i})">Retirer</button></div><label>Désignation</label><input value="${esc(x.designation)}" oninput="edit(${i},'designation',this.value)"><div class="grid"><div><label>Quantité / heures</label><input inputmode="decimal" value="${esc(x.quantite)}" oninput="edit(${i},'quantite',this.value)"></div><div><label>Prix unitaire HT €</label><input inputmode="decimal" placeholder="À saisir" value="${esc(x.prix_ht)}" oninput="edit(${i},'prix_ht',this.value)"></div></div><label>Unité</label><input value="${esc(x.unite)}" oninput="edit(${i},'unite',this.value)"></div>`).join('');totals()}
+function render(){el('lines').innerHTML=lines.map((x,i)=>`<div class="line"><div class="row"><b>Ligne ${i+1}</b><button class="warn" onclick="removeLine(${i})">Retirer</button></div><label>Désignation</label><input value="${esc(x.designation)}" oninput="edit(${i},'designation',this.value)"><div class="grid"><div><label>Quantité / heures</label><input inputmode="decimal" value="${esc(x.quantite)}" oninput="edit(${i},'quantite',this.value)"></div><div><label>Prix unitaire HT €</label><input inputmode="decimal" placeholder="À saisir" value="${esc(x.prix_ht)}" oninput="edit(${i},'prix_ht',this.value)"></div></div><label>Unité</label><input value="${esc(x.unite)}" oninput="edit(${i},'unite',this.value)">${Number.isInteger(x.prix_catalogue_centimes)?`<p class="hint">Tarif catalogue : ${money(x.prix_catalogue_centimes/100)} HT/h <button class="secondary" onclick="useCatalogueRate(${i})">Utiliser le tarif catalogue</button></p>`:''}</div>`).join('');totals()}
 let previewGeneration=0;
 function payload(){return {client_id:el('client').value,lignes:lines,tva:el('vat').value}}
 async function totals(){
