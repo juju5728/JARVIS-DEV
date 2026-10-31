@@ -18,11 +18,12 @@ class FichesClientsTests(unittest.TestCase):
         self.drafts = root / "brouillons-v46"
         self.drafts.mkdir()
         with closing(sqlite3.connect(self.db)) as con:
-            con.execute("CREATE TABLE clients (id INTEGER PRIMARY KEY, nom TEXT, telephone TEXT, adresse TEXT)")
-            con.executemany("INSERT INTO clients VALUES(?,?,?,?)", [
-                (1, "Client fictif A", "0000000000", "Adresse fictive A"),
-                (2, "Client fictif B", "", "Adresse fictive B"),
-            ])
+            with con:
+                con.execute("CREATE TABLE clients (id INTEGER PRIMARY KEY, nom TEXT, telephone TEXT, adresse TEXT)")
+                con.executemany("INSERT INTO clients VALUES(?,?,?,?)", [
+                    (1, "Client fictif A", "0000000000", "Adresse fictive A"),
+                    (2, "Client fictif B", "", "Adresse fictive B"),
+                ])
 
     def draft(self, suffix, cid):
         atomic_json(self.drafts / f"brouillon-20261031-12000{suffix}-abcdef12.json", {
