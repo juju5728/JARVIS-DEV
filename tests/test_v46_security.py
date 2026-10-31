@@ -34,9 +34,9 @@ class V46LocalSecurityTests(unittest.TestCase):
         cls.web.SETTINGS = base / "parametres-v46.json"
         with closing(sqlite3.connect(cls.web.DB)) as db:
             db.executescript(
-                "CREATE TABLE clients(id INTEGER PRIMARY KEY, nom TEXT);"
+                "CREATE TABLE clients(id INTEGER PRIMARY KEY, nom TEXT, telephone TEXT, adresse TEXT);"
                 "CREATE TABLE catalogue(id INTEGER PRIMARY KEY, designation TEXT, unite TEXT, prix_centimes INTEGER, actif INTEGER);"
-                "INSERT INTO clients VALUES(1,'Client Fictif V46');"
+                "INSERT INTO clients VALUES(1,'Client Fictif V46','','Adresse fictive');"
                 "INSERT INTO catalogue VALUES(1,'Mitigeur fictif','unité',1200,1);"
             )
         cls.server = cls.web.ThreadingHTTPServer(("127.0.0.1", 0), cls.web.Handler)
