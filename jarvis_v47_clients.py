@@ -1,4 +1,4 @@
-"""V47: consultation locale des fiches clients fictifs (lecture seule).
+"""V47: création, consultation et édition locales de fiches clients fictifs.
 
 Pas de migration de base, pas d'accès Internet, pas de données réelles.
 Les brouillons sont filtrés par client et ne quittent pas le PC.
@@ -55,7 +55,7 @@ def ajouter_client_fictif(db_path: Path, *, nom: str, telephone: str = "", adres
     nom, telephone, adresse = (v.strip() for v in champs)
     if not (2 <= len(nom) <= 120) or len(telephone) > 30 or len(adresse) > 250:
         raise ValueError("Nom requis (2 à 120 caractères), téléphone (30 max), adresse (250 max).")
-    if any(ord(ch) < 32 and ch not in "\\n\\t" for v in (nom, telephone, adresse) for ch in v):
+    if any(ord(ch) < 32 for v in (nom, telephone, adresse) for ch in v):
         raise ValueError("Caractères de contrôle interdits.")
     with sqlite_connection(db_path, readonly=False) as con:
         cursor = con.execute(
@@ -65,7 +65,7 @@ def ajouter_client_fictif(db_path: Path, *, nom: str, telephone: str = "", adres
         return cursor.lastrowid
 
 
-def modifier_client_fictif(db_path: Path, client_id: int, *, nom: str, telephone: str = "", adresse: str = "") -> None:
+def modifier_client_fictif(db_path: Path, client_id: int, *, nom: str, telephone: str = "", adresse: str = "", attendu: dict | None = None) -> None:
     """Modifie uniquement les coordonnées du client, jamais son identifiant ou ses brouillons."""
     if type(client_id) is not int or client_id <= 0:
         raise ValueError("Identifiant client invalide.")
@@ -77,10 +77,20 @@ def modifier_client_fictif(db_path: Path, client_id: int, *, nom: str, telephone
         raise ValueError("Nom requis (2 à 120 caractères), téléphone (30 max), adresse (250 max).")
     if any(ord(ch) < 32 and ch not in "\\n\\t" for v in (nom, telephone, adresse) for ch in v):
         raise ValueError("Caractères de contrôle interdits.")
+    if attendu is not None:
+        if (type(attendu) is not dict or set(attendu) != {"nom", "telephone", "adresse"}
+                or any(type(v) is not str for v in attendu.values())):
+            raise ValueError("Version précédente de la fiche invalide.")
+        where = ("id=? AND nom=? AND COALESCE(telephone,'')=? "
+                 "AND COALESCE(adresse,'')=?")
+        params = (client_id, attendu["nom"], attendu["telephone"], attendu["adresse"])
+    else:
+        where = "id=?"
+        params = (client_id,)
     with sqlite_connection(db_path, readonly=False) as con:
         updated = con.execute(
-            "UPDATE clients SET nom=?, telephone=?, adresse=? WHERE id=?",
-            (nom, telephone, adresse, client_id)
+            f"UPDATE clients SET nom=?, telephone=?, adresse=? WHERE {where}",
+            (nom, telephone, adresse, *params)
         )
         if updated.rowcount != 1:
-            raise ValueError("Client introuvable.")
+            raise ValueError("Client introuvable ou fiche modifiée depuis son chargement : recharge la fiche.")
