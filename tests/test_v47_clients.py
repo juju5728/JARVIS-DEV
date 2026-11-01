@@ -67,6 +67,25 @@ class FichesClientsTests(unittest.TestCase):
                 modifier_client_fictif(self.db, 1, nom=name)
         self.assertEqual(fiche_client(self.db, self.drafts, 1)["nom"], "Client fictif A")
 
+    def test_modify_detects_stale_version_and_preserves_current_data(self):
+        self.draft("1", 1)
+        expected = {"nom": "Client fictif A", "telephone": "0000000000",
+                    "adresse": "Adresse fictive A"}
+        modifier_client_fictif(self.db, 1, nom="Première modification",
+                              attendu=expected)
+        with self.assertRaisesRegex(ValueError, "recharge la fiche"):
+            modifier_client_fictif(self.db, 1, nom="Écrasement interdit",
+                                  attendu=expected)
+        fiche = fiche_client(self.db, self.drafts, 1)
+        self.assertEqual(fiche["nom"], "Première modification")
+        self.assertEqual(len(fiche["historique"]), 1)
+
+    def test_modify_rejects_invalid_previous_version(self):
+        for attendu in ({}, {"nom": "A"}, {"nom": "A", "telephone": 1, "adresse": ""}, []):
+            with self.subTest(attendu=attendu), self.assertRaises(ValueError):
+                modifier_client_fictif(self.db, 1, nom="Nouveau nom", attendu=attendu)
+        self.assertEqual(fiche_client(self.db, self.drafts, 1)["nom"], "Client fictif A")
+
     def test_fiche_and_client_isolation(self):
         self.draft("1", 1)
         self.draft("2", 2)
