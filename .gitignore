@@ -31,3 +31,13 @@ backups/
 # Fichier accidentel
 -files*
 jarvis-audit-*.json
+# Fichiers temporaires JARVIS Business
+*.lock
+
+# Brouillons de démonstration
+/jarvis-business-demo-v45/brouillons-v45/
+/jarvis-business-demo-v45/brouillons-v46/
+
+# Paramètres locaux
+/jarvis-business-demo-v45/parametres-v45.json
+/jarvis-business-demo-v45/parametres-v46.json
