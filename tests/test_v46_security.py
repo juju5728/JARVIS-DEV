@@ -177,6 +177,41 @@ class V46LocalSecurityTests(unittest.TestCase):
         ctx.exception.close()
         self.assertEqual(ctx.exception.code, 400)
 
+    def test_v47_edit_endpoint_requires_auth_and_prevents_stale_overwrite(self):
+        create = {"nom": "Client fictif édition", "telephone": "0000000000",
+                  "adresse": "Adresse fictive"}
+        self.assert_forbidden("/api/client/create", data=create)
+        with self.request("/api/client/create", key=True, data=create) as response:
+            client_id = json.load(response)["id"]
+        with self.request(f"/api/client/{client_id}", key=True) as response:
+            original = json.load(response)
+        expected = {key: original[key] for key in ("nom", "telephone", "adresse")}
+        payload = {"id": client_id, "nom": "Client fictif corrigé",
+                   "telephone": "0123456789", "adresse": "Nouvelle adresse fictive",
+                   "attendu": expected}
+        self.assert_forbidden("/api/client/update", data=payload)
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self.request("/api/client/update", key=True,
+                         data={key: value for key, value in payload.items()
+                               if key != "attendu"})
+        ctx.exception.close()
+        self.assertEqual(ctx.exception.code, 400)
+        with self.request("/api/client/update", key=True, data=payload) as response:
+            self.assertTrue(json.load(response)["ok"])
+        with self.request(f"/api/client/{client_id}", key=True) as response:
+            updated = json.load(response)
+        self.assertEqual(updated["nom"], "Client fictif corrigé")
+        self.assertEqual(updated["telephone"], "0123456789")
+        self.assertEqual(updated["adresse"], "Nouvelle adresse fictive")
+        self.assertEqual(updated["id"], client_id)
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self.request("/api/client/update", key=True, data=payload)
+        with ctx.exception as response:
+            self.assertEqual(response.code, 400)
+            self.assertIn("recharge la fiche", json.load(response)["error"])
+        with self.request(f"/api/client/{client_id}", key=True) as response:
+            self.assertEqual(json.load(response)["nom"], "Client fictif corrigé")
+
     def test_preview_requires_header(self):
         payload = {
             "client_id": 1,
