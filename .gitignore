@@ -37,3 +37,9 @@ jarvis-business-demo-v45/parametres-v45.json
 jarvis-business-demo-v45/parametres-v46.json
 jarvis-business-demo-v45/brouillons-v46/brouillon-20261031-165839-0c0e68c6.json
 jarvis-business-demo-v45/brouillons-v46/brouillon-20261101-220602-4c87dc56.json
+
+# V48 : ignorer tous les fichiers de démonstration et de travail
+jarvis-business-demo-v45/
+jarvis-business-demo-v48/
+work/
+.venv-v48/

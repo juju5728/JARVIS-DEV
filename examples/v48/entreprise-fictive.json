@@ -1,0 +1,11 @@
+{
+  "raison_sociale": "ATELIER FICTIF — DÉMONSTRATION",
+  "adresse": "Adresse fictive à remplacer après validation",
+  "siret": "",
+  "telephone": "",
+  "email": "atelier@example.invalid",
+  "mentions_tva": "TVA simulée uniquement. Régime et mentions applicables à vérifier.",
+  "validite_jours": 30,
+  "conditions_reglement": "Exemple fictif : règlement à réception des travaux. Conditions à valider avant toute utilisation réelle.",
+  "observations": "Intervention de démonstration en plomberie et chauffage. Aucun engagement contractuel."
+}
