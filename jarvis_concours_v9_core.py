@@ -89,6 +89,8 @@ def extraire_pistes_rss(payload: bytes, source: str) -> list[dict]:
     """Lit un RSS public fourni en entrée, sans requête réseau ni décision d'éligibilité."""
     if not isinstance(payload, bytes) or len(payload) > MAX_RSS_BYTES:
         raise ValueError("Flux RSS absent ou trop volumineux.")
+    if b"<!DOCTYPE" in payload.upper() or b"<!ENTITY" in payload.upper():
+        raise ValueError("DTD et entités XML interdites.")
     root = ET.fromstring(payload)
     result = []
     seen = set()
