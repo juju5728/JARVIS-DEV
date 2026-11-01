@@ -38,7 +38,8 @@ class NoRedirect(HTTPRedirectHandler):
 
 def lire_flux_public(url: str) -> bytes:
     parts = urlsplit(url)
-    if parts.scheme != "https" or parts.hostname != "news.google.com" or parts.port not in (None, 443):
+    if (parts.scheme != "https" or parts.netloc != "news.google.com"
+            or parts.port not in (None, 443)):
         raise ValueError("Source RSS non autorisée.")
     req = Request(url, headers={
         "User-Agent": "JARVIS-Concours-V9/1.0 (RSS public, lecture seule)",
