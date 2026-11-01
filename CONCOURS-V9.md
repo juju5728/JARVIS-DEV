@@ -1,0 +1,35 @@
+# JARVIS Concours V9 — expérimentation indépendante
+
+**Statut : prototype en branche séparée, sans fusion ni déploiement.** Les versions V1 à V8.1 et leur base SQLite restent inchangées.
+
+## Recherche (optionnelle)
+
+Depuis le dossier du dépôt, avec Python 3.12 :
+
+```sh
+python jarvis_concours_v9.py --rechercher
+```
+
+La commande lit au maximum trois flux RSS publics de Google Actualités (France, Europe, international), filtre les titres et enregistre uniquement des **pistes non vérifiées** dans `jarvis-concours-data/v9-pistes.json`. Le fichier est ignoré par Git. Les résultats peuvent être nuls, hors sujet ou inaccessibles. Aucune participation n'est envoyée, aucun compte n'est créé, aucune clé n'est utilisée. Sans `--rechercher`, le programme affiche l'aide sans accès réseau.
+
+## Conditions de vérification
+
+Une annonce RSS n'est jamais une preuve de gratuité ni d'éligibilité. `jarvis_concours_v9_core.statut_verification` renvoie :
+
+- **Exclu** si les résidents français sont exclus, si achat/frais sont requis ou si la date est dépassée ;
+- **À vérifier** si une condition est inconnue, si le règlement n'est pas indiqué, si la date ou la preuve humaine manque ;
+- **Confirmé manuellement** seulement si une personne déclare avoir lu le règlement officiel, consigné une preuve et vérifié la résidence en France, la gratuité, l'absence d'achat/frais et une date future.
+
+Ce statut est une **déclaration humaine**, pas une garantie juridique. Le collecteur n'attribue jamais lui-même le statut confirmé. Les données existantes, y compris les annotations humaines, ne sont pas écrasées lors d'une nouvelle collecte.
+
+## Tests sans réseau
+
+```sh
+python -m unittest discover -s tests_concours -v
+```
+
+Les tests couvrent les liens privés, les doublons RSS, les lots, les dates, les frais, les preuves et la conservation des fiches existantes. GitHub Actions exécute les tests sur Windows et Ubuntu.
+
+## Suite envisagée
+
+Intégration facultative dans l'interface Concours, revue manuelle du règlement, historisation de la date de contrôle et accès iPhone sécurisé **uniquement après validation**. Aucune automatisation de formulaire, CAPTCHA, paiement ou inscription n'est prévue.
