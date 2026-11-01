@@ -55,6 +55,8 @@ class ConcoursV9Tests(unittest.TestCase):
             extraire_pistes_rss(b"x" * 1_000_001, "test")
         with self.assertRaises(Exception):
             extraire_pistes_rss(b"<rss><item>", "test")
+        with self.assertRaisesRegex(ValueError, "DTD"):
+            extraire_pistes_rss(b"<!DOCTYPE rss><rss/>", "test")
 
     def test_review_needs_human_proof_and_date(self):
         good = dict(
@@ -109,6 +111,8 @@ class ConcoursV9Tests(unittest.TestCase):
             runner.lire_flux_public("https://localhost/feed.xml")
         with self.assertRaises(ValueError):
             runner.lire_flux_public("https://example.com/rss")
+        with self.assertRaises(ValueError):
+            runner.lire_flux_public("https://user@news.google.com/rss")
 
     def test_merge_does_not_overwrite_human_review(self):
         existing = [{"url": "https://organisateur.example/concours",
