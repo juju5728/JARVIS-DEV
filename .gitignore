@@ -31,3 +31,9 @@ backups/
 # Fichier accidentel
 -files*
 jarvis-audit-*.json
+/jarvis-business-demo-v45/brouillons-v45
+*.lock
+jarvis-business-demo-v45/parametres-v45.json
+jarvis-business-demo-v45/parametres-v46.json
+jarvis-business-demo-v45/brouillons-v46/brouillon-20261031-165839-0c0e68c6.json
+jarvis-business-demo-v45/brouillons-v46/brouillon-20261101-220602-4c87dc56.json
