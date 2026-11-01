@@ -1,6 +1,10 @@
 """Tests hors ligne : aucune participation ni requête réseau."""
 from datetime import date, timedelta
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
 import unittest
+import jarvis_concours_v9 as runner
 
 from jarvis_concours_v9_core import (
     extraire_pistes_rss, fusionner_pistes, statut_verification, url_publique,
@@ -82,6 +86,29 @@ class ConcoursV9Tests(unittest.TestCase):
                     date_limite="2026-02-30", preuve="conditions fictives contrôlées",
                     verification_humaine=True, aujourd_hui=date(2026, 1, 1))
         self.assertEqual(statut_verification(**args)[0], "À vérifier")
+
+    def test_collector_offline_mock_preserves_existing_review(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "v9-pistes.json"
+            existing = [{"url": "https://organisateur.example/concours",
+                         "statut": "Confirmé manuellement", "preuve": "Texte du règlement"}]
+            runner.sauvegarder(output, existing)
+            with patch.object(runner, "OUTPUT", output), patch.object(
+                runner, "lire_flux_public", return_value=fixture()
+            ) as fetch:
+                count, errors = runner.rechercher()
+            self.assertEqual(count, 1)
+            self.assertEqual(errors, [])
+            self.assertEqual(fetch.call_count, 3)
+            stored = runner.lire_pistes(output)
+            self.assertEqual(stored[0]["statut"], "Confirmé manuellement")
+            self.assertEqual(len(stored), 2)
+
+    def test_collector_refuses_unapproved_feed(self):
+        with self.assertRaises(ValueError):
+            runner.lire_flux_public("https://localhost/feed.xml")
+        with self.assertRaises(ValueError):
+            runner.lire_flux_public("https://example.com/rss")
 
     def test_merge_does_not_overwrite_human_review(self):
         existing = [{"url": "https://organisateur.example/concours",
