@@ -1,0 +1,151 @@
+"""V49 : registre SQLite isolé de factures fictives NON ÉMISES.
+
+Aucune intégration HTTP, aucun envoi, aucun document fiscal officiel.
+Les devis V48 et les bases V45–V48 ne sont jamais modifiés.
+"""
+from datetime import datetime, timezone
+from contextlib import closing
+import json
+from pathlib import Path
+import re
+import sqlite3
+
+from jarvis_v48_pdf import prepare
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS numeros_demo (
+    annee INTEGER PRIMARY KEY,
+    dernier INTEGER NOT NULL CHECK(dernier BETWEEN 0 AND 999999)
+);
+CREATE TABLE IF NOT EXISTS factures_demo (
+    numero TEXT PRIMARY KEY,
+    source_devis TEXT NOT NULL UNIQUE,
+    cree_le TEXT NOT NULL,
+    contenu TEXT NOT NULL,
+    total_ttc_centimes INTEGER NOT NULL CHECK(total_ttc_centimes >= 0)
+);
+CREATE TABLE IF NOT EXISTS paiements_demo (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    numero TEXT NOT NULL REFERENCES factures_demo(numero),
+    cree_le TEXT NOT NULL,
+    montant_centimes INTEGER NOT NULL CHECK(montant_centimes > 0),
+    commentaire TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS paiements_demo_numero ON paiements_demo(numero);
+"""
+NUMERO = re.compile(r"DEMO-FAC-(20\d{2})-(\d{6})\Z")
+
+
+def _instant(instant):
+    if instant is None:
+        instant = datetime.now(timezone.utc)
+    if not isinstance(instant, datetime) or instant.tzinfo is None or instant.utcoffset() is None:
+        raise ValueError('Date UTC avec fuseau requise.')
+    return instant.astimezone(timezone.utc)
+
+
+def _connecter(chemin, *, creation=False):
+    chemin = Path(chemin)
+    if chemin.name != 'factures-demo-v49.sqlite3' or not chemin.parent.is_dir():
+        raise ValueError('Chemin de base de démonstration .sqlite3 dans un dossier existant requis.')
+    if not creation and not chemin.is_file():
+        raise ValueError('Registre de factures fictives introuvable.')
+    connexion = sqlite3.connect(str(chemin), timeout=15)
+    connexion.execute('PRAGMA foreign_keys=ON')
+    connexion.execute('PRAGMA busy_timeout=15000')
+    return connexion
+
+
+def _initialiser(connexion):
+    connexion.executescript(SCHEMA)
+
+
+def creer_depuis_devis(chemin, devis, entreprise, client, *, confirmation=False, instant=None):
+    """Crée une copie fictive figée depuis un devis V48, jamais une facture émise."""
+    if confirmation is not True:
+        raise ValueError('Confirmation humaine explicite obligatoire.')
+    if not isinstance(devis, dict) or not isinstance(devis.get('reference'), str):
+        raise ValueError('Référence du devis fictif requise.')
+    if not re.fullmatch(r'[A-Za-z0-9_-]{3,100}', devis['reference']):
+        raise ValueError('Référence du devis non conforme.')
+    # Recalcul et validation V48 ; ne pas croire les totaux stockés.
+    snapshot = prepare(devis, entreprise, client)
+    date = _instant(instant)
+    if not 2000 <= date.year <= 2099:
+        raise ValueError('Année de démonstration hors limites.')
+    source = devis['reference']
+    with closing(_connecter(chemin, creation=True)) as db, db:
+        _initialiser(db)
+        db.execute('BEGIN IMMEDIATE')
+        if db.execute('SELECT 1 FROM factures_demo WHERE source_devis=?', (source,)).fetchone():
+            raise ValueError('Une facture de démonstration existe déjà pour ce devis.')
+        row = db.execute('SELECT dernier FROM numeros_demo WHERE annee=?', (date.year,)).fetchone()
+        sequence = (row[0] if row else 0) + 1
+        if sequence > 999999:
+            raise ValueError('Numérotation de démonstration épuisée pour cette année.')
+        numero = f'DEMO-FAC-{date.year}-{sequence:06d}'
+        contenu = {
+            'type': 'FACTURE_FICTIVE_NON_EMISE', 'etat': 'DEMONSTRATION_NON_EMISE',
+            'numero': numero, 'source_devis': source,
+            'cree_le_utc': date.isoformat(), 'snapshot_v48': snapshot,
+            'calcul': snapshot['calcul'], 'mention': 'DÉMONSTRATION — NON ÉMISE — NE PAS ENVOYER',
+        }
+        db.execute('INSERT INTO factures_demo(numero,source_devis,cree_le,contenu,total_ttc_centimes) VALUES(?,?,?,?,?)',
+                   (numero, source, contenu['cree_le_utc'], json.dumps(contenu, ensure_ascii=False, allow_nan=False), snapshot['calcul']['ttc']))
+        db.execute('INSERT INTO numeros_demo(annee,dernier) VALUES(?,?) ON CONFLICT(annee) DO UPDATE SET dernier=excluded.dernier',
+                   (date.year, sequence))
+    return numero
+
+
+def _numero(numero):
+    if not isinstance(numero, str) or not NUMERO.fullmatch(numero):
+        raise ValueError('Numéro de facture fictive invalide.')
+    return numero
+
+
+def fiche_facture(chemin, numero):
+    numero = _numero(numero)
+    with closing(_connecter(chemin)) as db, db:
+        _initialiser(db)
+        row = db.execute('SELECT contenu,total_ttc_centimes FROM factures_demo WHERE numero=?', (numero,)).fetchone()
+        if row is None:
+            raise ValueError('Facture fictive introuvable.')
+        paiements = [dict(id=p[0], cree_le_utc=p[1], montant_centimes=p[2], commentaire=p[3])
+                     for p in db.execute('SELECT id,cree_le,montant_centimes,commentaire FROM paiements_demo WHERE numero=? ORDER BY id', (numero,))]
+    facture = json.loads(row[0]); total = row[1]; paye = sum(p['montant_centimes'] for p in paiements)
+    facture['paiements_demo'] = paiements
+    facture['solde_fictif_centimes'] = total - paye
+    facture['statut_paiement_demo'] = 'PAYEE_FICTIVEMENT' if paye == total else ('PARTIEL_FICTIF' if paye else 'NON_PAYEE_FICTIVEMENT')
+    return facture
+
+
+def enregistrer_paiement_fictif(chemin, numero, montant_centimes, *, confirmation=False, commentaire='', instant=None):
+    if confirmation is not True:
+        raise ValueError('Confirmation humaine explicite obligatoire.')
+    numero = _numero(numero)
+    if type(montant_centimes) is not int or not 0 < montant_centimes <= 10**12:
+        raise ValueError('Montant fictif en centimes strictement positif requis.')
+    if not isinstance(commentaire, str) or len(commentaire) > 300 or any(ord(c) < 32 for c in commentaire):
+        raise ValueError('Commentaire de démonstration invalide.')
+    date = _instant(instant).isoformat()
+    with closing(_connecter(chemin)) as db, db:
+        _initialiser(db)
+        db.execute('BEGIN IMMEDIATE')
+        row = db.execute('SELECT total_ttc_centimes FROM factures_demo WHERE numero=?', (numero,)).fetchone()
+        if row is None:
+            raise ValueError('Facture fictive introuvable.')
+        paye = db.execute('SELECT COALESCE(SUM(montant_centimes),0) FROM paiements_demo WHERE numero=?', (numero,)).fetchone()[0]
+        if montant_centimes > row[0] - paye:
+            raise ValueError('Paiement fictif supérieur au solde.')
+        cur = db.execute('INSERT INTO paiements_demo(numero,cree_le,montant_centimes,commentaire) VALUES(?,?,?,?)',
+                         (numero, date, montant_centimes, commentaire))
+        return cur.lastrowid
+
+
+def preparer_avoir_fictif(chemin, numero):
+    """Simple aperçu non enregistré : aucune numérotation, aucun avoir émis."""
+    fiche = fiche_facture(chemin, numero)
+    return {'type': 'PROJET_AVOIR_FICTIF_NON_EMIS', 'source_facture': numero,
+            'montant_initial_ttc_centimes': fiche['calcul']['ttc'],
+            'paiements_fictifs_centimes': fiche['calcul']['ttc'] - fiche['solde_fictif_centimes'],
+            'etat': 'A_ETUDIER_MANUELLEMENT', 'mention': 'AUCUN AVOIR ÉMIS'}
