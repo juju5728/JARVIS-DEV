@@ -1,0 +1,141 @@
+"""Tests V49 exclusivement sur base temporaire et données fictives."""
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+import copy
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+
+from jarvis_v49_factures_demo import (
+    creer_depuis_devis, fiche_facture, enregistrer_paiement_fictif, preparer_avoir_fictif,
+)
+
+CLIENT = {'nom': 'Client Fictif V49', 'adresse': 'Adresse fictive', 'telephone': ''}
+ENTREPRISE = {'raison_sociale': 'Artisan fictif V49'}
+
+
+def devis(n=1):
+    return {
+        'etat': 'BROUILLON_NON_EMIS', 'document': 'Devis brouillon',
+        'reference': f'DEMO-DEV-{n:04d}', 'cree_le': '2026-11-01T12:30:00',
+        'taux_tva_simulation': '20',
+        'lignes': [
+            {'designation': 'Mitigeur fictif', 'unite': 'unité', 'quantite': '1', 'prix_ht_centimes': 12345},
+            {'designation': 'Main d oeuvre fictive', 'unite': 'heure', 'quantite': '1,5', 'prix_ht_centimes': 4250},
+        ],
+    }
+
+
+class FacturesV49Tests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix='jarvis-v49-')
+        self.addCleanup(self.temp.cleanup)
+        self.db = Path(self.temp.name) / 'factures-demo-v49.sqlite3'
+        self.now = datetime(2026, 11, 2, 2, 0, tzinfo=timezone.utc)
+
+    def creer(self, n=1, **options):
+        return creer_depuis_devis(self.db, devis(n), ENTREPRISE, CLIENT,
+                                 confirmation=True, instant=self.now, **options)
+
+    def test_creation_recalcule_et_fige_devis(self):
+        source, client, entreprise = devis(), copy.deepcopy(CLIENT), copy.deepcopy(ENTREPRISE)
+        source['calcul'] = {'ttc': 999999}
+        avant = copy.deepcopy((source, client, entreprise))
+        numero = creer_depuis_devis(self.db, source, entreprise, client, confirmation=True, instant=self.now)
+        self.assertEqual(numero, 'DEMO-FAC-2026-000001')
+        fiche = fiche_facture(self.db, numero)
+        self.assertEqual(fiche['calcul'], {'lignes': [12345, 6375], 'ht': 18720, 'tva': 3744, 'ttc': 22464})
+        self.assertEqual(fiche['type'], 'FACTURE_FICTIVE_NON_EMISE')
+        self.assertEqual(fiche['statut_paiement_demo'], 'NON_PAYEE_FICTIVEMENT')
+        self.assertEqual((source, client, entreprise), avant)
+        client['nom'] = 'Changé après création'
+        self.assertEqual(fiche_facture(self.db, numero)['snapshot_v48']['client']['nom'], 'Client Fictif V49')
+
+    def test_validation_humaine_obligatoire_et_devis_non_emis(self):
+        with self.assertRaisesRegex(ValueError, 'Confirmation'):
+            creer_depuis_devis(self.db, devis(), ENTREPRISE, CLIENT)
+        for key, value in [('etat', 'EMIS'), ('document', 'Facture officielle'),
+                           ('reference', '../sortie'), ('taux_tva_simulation', '7')]:
+            d = devis(); d[key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                creer_depuis_devis(self.db, d, ENTREPRISE, CLIENT, confirmation=True, instant=self.now)
+        self.assertFalse(self.db.exists())
+
+    def test_numero_unique_et_devis_non_reconvertible(self):
+        self.assertEqual(self.creer(1), 'DEMO-FAC-2026-000001')
+        with self.assertRaisesRegex(ValueError, 'déjà'):
+            self.creer(1)
+        self.assertEqual(self.creer(2), 'DEMO-FAC-2026-000002')
+        self.assertEqual(fiche_facture(self.db, 'DEMO-FAC-2026-000002')['source_devis'], 'DEMO-DEV-0002')
+
+    def test_persistance_apres_reouverture(self):
+        numero = self.creer()
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM factures_demo').fetchone()[0], 1)
+        self.assertEqual(fiche_facture(self.db, numero)['calcul']['ttc'], 22464)
+
+    def test_numero_unique_en_parallele(self):
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            numeros = list(pool.map(self.creer, range(1, 13)))
+        self.assertEqual(len(set(numeros)), 12)
+        self.assertEqual(set(numeros), {f'DEMO-FAC-2026-{n:06d}' for n in range(1, 13)})
+
+    def test_paiements_partiels_et_complets(self):
+        numero = self.creer()
+        enregistrer_paiement_fictif(self.db, numero, 10000, confirmation=True, commentaire='Simulation')
+        fiche = fiche_facture(self.db, numero)
+        self.assertEqual(fiche['solde_fictif_centimes'], 12464)
+        self.assertEqual(fiche['statut_paiement_demo'], 'PARTIEL_FICTIF')
+        enregistrer_paiement_fictif(self.db, numero, 12464, confirmation=True)
+        fiche = fiche_facture(self.db, numero)
+        self.assertEqual(fiche['solde_fictif_centimes'], 0)
+        self.assertEqual(fiche['statut_paiement_demo'], 'PAYEE_FICTIVEMENT')
+        self.assertEqual(len(fiche['paiements_demo']), 2)
+
+    def test_paiements_refuses_et_aucun_effet(self):
+        numero = self.creer()
+        for montant in [0, -1, True, 22465, 1.5, '100']:
+            with self.subTest(montant=montant), self.assertRaises(ValueError):
+                enregistrer_paiement_fictif(self.db, numero, montant, confirmation=True)
+        with self.assertRaisesRegex(ValueError, 'Confirmation'):
+            enregistrer_paiement_fictif(self.db, numero, 10)
+        with self.assertRaises(ValueError):
+            enregistrer_paiement_fictif(self.db, numero, 10, confirmation=True, commentaire='\n')
+        self.assertEqual(fiche_facture(self.db, numero)['paiements_demo'], [])
+
+    def test_paiements_concurrents_sans_depassement(self):
+        numero = self.creer()
+        def tentative(_):
+            try:
+                enregistrer_paiement_fictif(self.db, numero, 10000, confirmation=True)
+                return True
+            except ValueError:
+                return False
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            resultats = list(pool.map(tentative, range(4)))
+        self.assertEqual(sum(resultats), 2)
+        self.assertEqual(fiche_facture(self.db, numero)['solde_fictif_centimes'], 2464)
+
+    def test_avoir_seulement_preparatoire(self):
+        numero = self.creer()
+        avoir = preparer_avoir_fictif(self.db, numero)
+        self.assertEqual(avoir['etat'], 'A_ETUDIER_MANUELLEMENT')
+        self.assertEqual(avoir['montant_initial_ttc_centimes'], 22464)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM factures_demo').fetchone()[0], 1)
+            self.assertEqual(db.execute('SELECT count(*) FROM numeros_demo').fetchone()[0], 1)
+
+    def test_chemin_base_separe_et_numero_invalide(self):
+        with self.assertRaises(ValueError):
+            creer_depuis_devis(Path(self.temp.name)/'business.sqlite3', devis(), ENTREPRISE, CLIENT,
+                              confirmation=True, instant=self.now)
+        with self.assertRaises(ValueError):
+            fiche_facture(self.db, '../../facture')
+        with self.assertRaises(ValueError):
+            fiche_facture(self.db, 'DEMO-FAC-2026-999999')
+        self.assertFalse(self.db.exists())
+
+
+if __name__ == '__main__':
+    unittest.main()
