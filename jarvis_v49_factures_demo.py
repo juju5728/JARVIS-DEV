@@ -51,9 +51,14 @@ def _connecter(chemin, *, creation=False):
     if not creation and not chemin.is_file():
         raise ValueError('Registre de factures fictives introuvable.')
     connexion = sqlite3.connect(str(chemin), timeout=15)
-    connexion.execute('PRAGMA foreign_keys=ON')
-    connexion.execute('PRAGMA busy_timeout=15000')
-    return connexion
+    try:
+        connexion.execute('PRAGMA foreign_keys=ON')
+        connexion.execute('PRAGMA busy_timeout=15000')
+        return connexion
+    except BaseException:
+        # Une erreur d'initialisation ne doit jamais laisser le fichier verrouillé.
+        connexion.close()
+        raise
 
 
 def _initialiser(connexion):

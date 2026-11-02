@@ -1,6 +1,7 @@
 """Tests V49 exclusivement sur base temporaire et données fictives."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from contextlib import closing
 import copy
 from pathlib import Path
 import sqlite3
@@ -71,7 +72,7 @@ class FacturesV49Tests(unittest.TestCase):
 
     def test_persistance_apres_reouverture(self):
         numero = self.creer()
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db:
             self.assertEqual(db.execute('SELECT count(*) FROM factures_demo').fetchone()[0], 1)
         self.assertEqual(fiche_facture(self.db, numero)['calcul']['ttc'], 22464)
 
@@ -122,9 +123,30 @@ class FacturesV49Tests(unittest.TestCase):
         avoir = preparer_avoir_fictif(self.db, numero)
         self.assertEqual(avoir['etat'], 'A_ETUDIER_MANUELLEMENT')
         self.assertEqual(avoir['montant_initial_ttc_centimes'], 22464)
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db:
             self.assertEqual(db.execute('SELECT count(*) FROM factures_demo').fetchone()[0], 1)
             self.assertEqual(db.execute('SELECT count(*) FROM numeros_demo').fetchone()[0], 1)
+
+    def test_windows_fermeture_connexion_et_suppression_base(self):
+        """Windows : un fichier SQLite fermé doit pouvoir être supprimé immédiatement."""
+        numero = self.creer()
+        self.assertEqual(fiche_facture(self.db, numero)['numero'], numero)
+        with closing(sqlite3.connect(self.db)) as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM factures_demo').fetchone()[0], 1)
+        self.db.unlink()
+        self.assertFalse(self.db.exists())
+
+    def test_windows_fermeture_apres_exception(self):
+        """Les lectures, validations refusées et transactions n'immobilisent pas le fichier."""
+        numero = self.creer()
+        with self.assertRaisesRegex(ValueError, 'supérieur au solde'):
+            enregistrer_paiement_fictif(self.db, numero, 22465, confirmation=True)
+        with self.assertRaisesRegex(ValueError, 'introuvable'):
+            fiche_facture(self.db, 'DEMO-FAC-2026-999999')
+        with closing(sqlite3.connect(self.db)) as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM paiements_demo').fetchone()[0], 0)
+        self.db.unlink()
+        self.assertFalse(self.db.exists())
 
     def test_chemin_base_separe_et_numero_invalide(self):
         with self.assertRaises(ValueError):
