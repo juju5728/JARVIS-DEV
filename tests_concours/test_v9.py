@@ -122,6 +122,26 @@ class ConcoursV9Tests(unittest.TestCase):
         self.assertEqual(merged[0]["statut"], "Confirmé manuellement")
         self.assertEqual(merged[0]["preuve"], "Texte vérifié")
 
+    def test_merge_preserves_legacy_records_even_with_invalid_urls(self):
+        # Un ancien contrôle manuel ne doit jamais disparaître après une collecte.
+        old = [
+            {"url": "http://ancien.example/concours", "statut": "Confirmé manuellement",
+             "preuve": "Historique fictif, ne pas effacer"},
+            {"url": "https://organisateur.example/concours?utm_source=old",
+             "statut": "À vérifier", "note": "Ancienne fiche"},
+        ]
+        merged = fusionner_pistes(old, extraire_pistes_rss(fixture(), "Flux"))
+        self.assertEqual(len(merged), 3)
+        self.assertEqual(merged[:2], old)
+        self.assertEqual(merged[2]["url"], "https://other.example/tech")
+        self.assertEqual(old[0]["preuve"], "Historique fictif, ne pas effacer")
+
+    def test_merge_rejects_corrupt_existing_without_silent_loss(self):
+        with self.assertRaises(ValueError):
+            fusionner_pistes([{"url": "https://example.com"}, None], [])
+        with self.assertRaises(ValueError):
+            fusionner_pistes([], None)
+
 
 if __name__ == "__main__":
     unittest.main()
