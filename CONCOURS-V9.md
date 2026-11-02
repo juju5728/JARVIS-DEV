@@ -20,7 +20,7 @@ Une annonce RSS n'est jamais une preuve de gratuité ni d'éligibilité. `jarvis
 - **À vérifier** si une condition est inconnue, si le règlement n'est pas indiqué, si la date ou la preuve humaine manque ;
 - **Confirmé manuellement** seulement si une personne déclare avoir lu le règlement officiel, consigné une preuve et vérifié la résidence en France, la gratuité, l'absence d'achat/frais et une date future.
 
-Ce statut est une **déclaration humaine**, pas une garantie juridique. Le collecteur n'attribue jamais lui-même le statut confirmé. Les données existantes, y compris les annotations humaines, ne sont pas écrasées lors d'une nouvelle collecte.
+Ce statut est une **déclaration humaine**, pas une garantie juridique. Le collecteur n'attribue jamais lui-même le statut confirmé. Les données existantes, y compris les annotations humaines, ne sont pas écrasées lors d'une nouvelle collecte. Depuis la correction V9, les anciennes fiches restent aussi conservées si leur URL historique n'est plus acceptée par le filtre actuel ; seules les nouvelles pistes sont filtrées. Une liste de fiches existantes corrompue provoque une erreur plutôt qu'une perte silencieuse.
 
 ## Tests sans réseau
 
