@@ -147,10 +147,18 @@ def statut_verification(
 
 
 def fusionner_pistes(existantes: list[dict], nouvelles: list[dict]) -> list[dict]:
-    """Ne remplace jamais une fiche existante ou une vérification humaine."""
-    result = []
-    seen = set()
-    for item in [*existantes, *nouvelles]:
+    """Conserve intégralement les fiches existantes, même avec une ancienne URL invalide.
+
+    Les contrôles d'URL ne filtrent que les nouvelles pistes ; une fiche annotée
+    manuellement ne doit jamais disparaître lors d'une collecte.
+    """
+    if not isinstance(existantes, list) or any(not isinstance(x, dict) for x in existantes):
+        raise ValueError("Fiches existantes invalides : fusion refusée sans écrasement.")
+    if not isinstance(nouvelles, list):
+        raise ValueError("Nouvelles pistes invalides.")
+    result = [dict(item) for item in existantes]
+    seen = {url for item in existantes if (url := url_publique(item.get("url", "")))}
+    for item in nouvelles:
         if not isinstance(item, dict):
             continue
         url = url_publique(item.get("url", ""))
