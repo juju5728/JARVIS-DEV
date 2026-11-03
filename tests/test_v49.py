@@ -158,6 +158,22 @@ class FacturesV49Tests(unittest.TestCase):
             fiche_facture(self.db, 'DEMO-FAC-2026-999999')
         self.assertFalse(self.db.exists())
 
+    def test_historique_fictif_et_soldes(self):
+        from jarvis_v49_factures_demo import historique_factures_fictives
+        with self.assertRaises(ValueError):
+            historique_factures_fictives(self.db)
+        a = self.creer(1)
+        b = self.creer(2)
+        enregistrer_paiement_fictif(self.db, a, 10000, confirmation=True)
+        historique = historique_factures_fictives(self.db)
+        self.assertEqual({ligne['numero'] for ligne in historique}, {a, b})
+        index = {ligne['numero']: ligne for ligne in historique}
+        self.assertEqual(index[a]['solde_fictif_centimes'], 12464)
+        self.assertEqual(index[a]['statut_paiement_demo'], 'PARTIEL_FICTIF')
+        self.assertEqual(index[b]['solde_fictif_centimes'], 22464)
+        self.assertEqual(index[b]['statut_paiement_demo'], 'NON_PAYEE_FICTIVEMENT')
+        self.assertEqual(historique_factures_fictives(self.db), historique)
+
 
 if __name__ == '__main__':
     unittest.main()
