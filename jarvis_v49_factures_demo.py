@@ -154,3 +154,29 @@ def preparer_avoir_fictif(chemin, numero):
             'montant_initial_ttc_centimes': fiche['calcul']['ttc'],
             'paiements_fictifs_centimes': fiche['calcul']['ttc'] - fiche['solde_fictif_centimes'],
             'etat': 'A_ETUDIER_MANUELLEMENT', 'mention': 'AUCUN AVOIR ÉMIS'}
+
+
+def historique_factures_fictives(chemin):
+    """Liste les simulations sans modifier les instantanés ni les paiements."""
+    with closing(_connecter(chemin)) as db:
+        _initialiser(db)
+        rows = db.execute("""
+            SELECT f.numero, f.source_devis, f.cree_le, f.total_ttc_centimes,
+                   COALESCE(SUM(p.montant_centimes), 0)
+            FROM factures_demo AS f
+            LEFT JOIN paiements_demo AS p ON p.numero = f.numero
+            GROUP BY f.numero, f.source_devis, f.cree_le, f.total_ttc_centimes
+            ORDER BY f.cree_le DESC, f.numero DESC
+        """).fetchall()
+    return [
+        {
+            'numero': numero, 'source_devis': source, 'cree_le_utc': date,
+            'total_ttc_centimes': total, 'paye_fictivement_centimes': paye,
+            'solde_fictif_centimes': total - paye,
+            'statut_paiement_demo': (
+                'PAYEE_FICTIVEMENT' if paye == total
+                else 'PARTIEL_FICTIF' if paye else 'NON_PAYEE_FICTIVEMENT'
+            ),
+        }
+        for numero, source, date, total, paye in rows
+    ]
