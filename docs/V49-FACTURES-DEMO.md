@@ -38,3 +38,9 @@ Les dix tests supplémentaires sont dans `tests/test_v49.py`. Ils créent exclus
 2. Contrôler que la base temporaire V49 reste isolée de `JARVIS_V45_DATA_DIR` et des fichiers V48.
 3. Développer un PDF V49 A4 distinct, marqué « DÉMONSTRATION — NON ÉMISE », avec des tests d'extraction et de pagination.
 4. Ajouter ensuite une interface locale de consultation et de validation, sans émission ni envoi automatique.
+
+## Étape PDF V49 (ajoutée)
+
+Le module `jarvis_v49_pdf_demo.py` construit désormais **en mémoire uniquement** un PDF A4 de démonstration dans une palette proche de V48 (bleu foncé/turquoise). Il affiche obligatoirement « **DÉMONSTRATION — NON ÉMISE — NE PAS ENVOYER** », le numéro fictif, la source du devis, les lignes recalculées et le suivi fictif du solde.
+
+Le rendu ne crée aucune facture, ne modifie aucun paiement et ne réalise aucun envoi. Un test `tests/test_v49_pdf.py` vérifie que le PDF reste en mémoire et que le registre fictif est inchangé. **Ces nouveaux tests doivent encore être exécutés avec les dépendances réelles du dépôt, notamment sous Windows.**
