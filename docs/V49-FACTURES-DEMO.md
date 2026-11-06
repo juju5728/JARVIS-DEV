@@ -7,7 +7,7 @@
 - Module indépendant `jarvis_v49_factures_demo.py` : aucun changement des sources V45 à V48 ni de leurs fichiers de données.
 - Création d'une **copie de démonstration** depuis un **devis V48 brouillon non émis**. La confirmation humaine explicite `confirmation=True` est obligatoire.
 - Validation et recalcul des montants via `jarvis_v48_pdf.prepare`. Les totaux éventuellement stockés dans le devis ne sont pas crus.
-- Instantané figé des informations du devis, du client et de l'entreprise dans un registre SQLite **séparé**, obligatoirement nommé `factures-demo-v49.sqlite3`, situé dans un dossier préexistant choisi pour les tests.
+- Instantané figé des informations du devis, du client et de l'entreprise dans un registre SQLite **séparé**, obligatoirement nommé `factures-demo-v49.sqlite3`, situé dans un dossier préexistant choisi pour les tests. Un chemin symbolique est refusé pour éviter de rediriger le registre vers une autre base.
 - Numérotation interne **fictive** `DEMO-FAC-AAAA-000001`, unique par année dans ce registre. Transaction SQLite `BEGIN IMMEDIATE` pour empêcher les doublons sous concurrence ; un même devis ne peut être converti deux fois.
 - Consultation de la fiche, historique des règlements **simulés**, solde et état calculés. Confirmation humaine exigée pour chaque paiement ; pas de dépassement du solde.
 - `preparer_avoir_fictif` ne fournit qu'un aperçu **non enregistré**, sans numéro ni émission d'avoir.
