@@ -46,8 +46,8 @@ def _instant(instant):
 
 def _connecter(chemin, *, creation=False):
     chemin = Path(chemin)
-    if chemin.name != 'factures-demo-v49.sqlite3' or not chemin.parent.is_dir():
-        raise ValueError('Chemin de base de démonstration .sqlite3 dans un dossier existant requis.')
+    if chemin.name != 'factures-demo-v49.sqlite3' or not chemin.parent.is_dir() or chemin.is_symlink():
+        raise ValueError('Chemin de base de démonstration .sqlite3 dans un dossier existant, non symbolique requis.')
     if not creation and not chemin.is_file():
         raise ValueError('Registre de factures fictives introuvable.')
     connexion = sqlite3.connect(str(chemin), timeout=15)
