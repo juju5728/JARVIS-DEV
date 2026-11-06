@@ -148,6 +148,17 @@ class FacturesV49Tests(unittest.TestCase):
         self.db.unlink()
         self.assertFalse(self.db.exists())
 
+    def test_chemin_symbolique_refuse(self):
+        cible = Path(self.temp.name) / 'cible.sqlite3'
+        lien = Path(self.temp.name) / 'factures-demo-v49.sqlite3'
+        try:
+            lien.symlink_to(cible)
+        except (OSError, NotImplementedError):
+            self.skipTest('Liens symboliques indisponibles dans cet environnement')
+        with self.assertRaisesRegex(ValueError, 'non symbolique'):
+            creer_depuis_devis(lien, devis(), ENTREPRISE, CLIENT, confirmation=True, instant=self.now)
+        self.assertFalse(cible.exists())
+
     def test_chemin_base_separe_et_numero_invalide(self):
         with self.assertRaises(ValueError):
             creer_depuis_devis(Path(self.temp.name)/'business.sqlite3', devis(), ENTREPRISE, CLIENT,
