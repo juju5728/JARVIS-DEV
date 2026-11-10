@@ -1,0 +1,150 @@
+import sys
+import subprocess
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QFont
+from PySide6.QtWidgets import (
+    QApplication,
+    QWidget,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QHBoxLayout,
+    QMessageBox,
+)
+
+
+DOSSIER = Path(__file__).resolve().parent
+
+
+class JarvisHub(QWidget):
+    def __init__(self):
+        super().__init__()
+
+        self.setWindowTitle("J.A.R.V.I.S HUB — Centre de contrôle")
+        self.resize(950, 500)
+
+        self.setStyleSheet("""
+            QWidget {
+                background-color: #071722;
+                color: white;
+                font-family: Arial;
+            }
+
+            QLabel#titre {
+                color: #39f5d2;
+                font-size: 30px;
+                font-weight: bold;
+            }
+
+            QLabel#sous_titre {
+                color: #9eb8c4;
+                font-size: 15px;
+            }
+
+            QPushButton {
+                background-color: #102b3a;
+                border: 2px solid #39f5d2;
+                border-radius: 12px;
+                color: white;
+                font-size: 18px;
+                font-weight: bold;
+                padding: 25px;
+            }
+
+            QPushButton:hover {
+                background-color: #17495d;
+            }
+
+            QLabel#statut {
+                color: #39f5d2;
+                font-size: 14px;
+                padding: 10px;
+            }
+        """)
+
+        layout = QVBoxLayout()
+        layout.setContentsMargins(40, 30, 40, 30)
+        layout.setSpacing(20)
+
+        titre = QLabel("J.A.R.V.I.S HUB")
+        titre.setObjectName("titre")
+        titre.setAlignment(Qt.AlignCenter)
+
+        sous_titre = QLabel("CENTRE DE CONTRÔLE DES MODULES")
+        sous_titre.setObjectName("sous_titre")
+        sous_titre.setAlignment(Qt.AlignCenter)
+
+        layout.addWidget(titre)
+        layout.addWidget(sous_titre)
+
+        boutons_layout = QHBoxLayout()
+        boutons_layout.setSpacing(20)
+
+        self.bouton_business = QPushButton("🔧\nJARVIS BUSINESS\n\nModule en intégration")
+        self.bouton_content = QPushButton("🎬\nJARVIS CONTENT\n\nProjets vidéo")
+        self.bouton_concours = QPushButton("🎁\nJARVIS CONCOURS\n\nRecherche de concours")
+
+        self.bouton_business.clicked.connect(self.ouvrir_business)
+        self.bouton_content.clicked.connect(self.ouvrir_content)
+        self.bouton_concours.clicked.connect(self.ouvrir_concours)
+
+        boutons_layout.addWidget(self.bouton_business)
+        boutons_layout.addWidget(self.bouton_content)
+        boutons_layout.addWidget(self.bouton_concours)
+
+        layout.addLayout(boutons_layout)
+
+        self.statut = QLabel("● HUB opérationnel — Sélectionnez un module")
+        self.statut.setObjectName("statut")
+        self.statut.setAlignment(Qt.AlignCenter)
+
+        layout.addWidget(self.statut)
+
+        self.setLayout(layout)
+
+    def ouvrir_business(self):
+        QMessageBox.information(
+            self,
+            "JARVIS Business",
+            "L'intégration de la version actuelle de JARVIS Business "
+            "sera réalisée prochainement."
+        )
+        self.statut.setText("● BUSINESS — Intégration en attente")
+
+    def ouvrir_content(self):
+        dossier_content = DOSSIER / "jarvis-content" / "projects"
+
+        if dossier_content.exists():
+            subprocess.Popen(["explorer", str(dossier_content)])
+            self.statut.setText("● CONTENT — Dossier des projets ouvert")
+        else:
+            QMessageBox.warning(
+                self,
+                "JARVIS Content",
+                "Le dossier des projets vidéo est introuvable."
+            )
+
+    def ouvrir_concours(self):
+        fichier = DOSSIER / "jarvis-concours-v8-corrige.py"
+
+        if fichier.exists():
+            subprocess.Popen(
+                [sys.executable, str(fichier)],
+                cwd=str(DOSSIER)
+            )
+            self.statut.setText("● CONCOURS — Module lancé")
+        else:
+            QMessageBox.warning(
+                self,
+                "JARVIS Concours",
+                "Le fichier du module Concours est introuvable."
+            )
+
+
+if __name__ == "__main__":
+    application = QApplication(sys.argv)
+    hub = JarvisHub()
+    hub.show()
+    sys.exit(application.exec())
