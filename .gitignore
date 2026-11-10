@@ -31,3 +31,10 @@ backups/
 # Fichier accidentel
 -files*
 jarvis-audit-*.json
+# JARVIS Content - fichiers generes
+jarvis-content/**/assets/audio/
+jarvis-content/**/assets/images/
+jarvis-content/**/output/
+*.mp4
+*.mp3
+*.png

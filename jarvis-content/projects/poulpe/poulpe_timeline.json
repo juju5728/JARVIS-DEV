@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "title": "Le poulpe : l'extraterrestre des océans",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "aspect_ratio": "9:16"
+  },
+  "approval_required": true,
+  "duration_s": 41,
+  "timeline": [
+    {
+      "index": 1,
+      "title": "Accroche",
+      "start_s": 0.0,
+      "end_s": 6.0,
+      "duration_s": 6,
+      "narration": "Le poulpe est peut-être l'un des animaux les plus incroyables de notre planète.",
+      "caption": "Le poulpe est incroyable !",
+      "media": null
+    },
+    {
+      "index": 2,
+      "title": "Trois cœurs",
+      "start_s": 6.0,
+      "end_s": 13.0,
+      "duration_s": 7,
+      "narration": "Saviez-vous qu'il possède trois cœurs ? Deux envoient le sang vers les branchies, et le troisième vers le reste du corps.",
+      "caption": "Il possède 3 cœurs !",
+      "media": null
+    },
+    {
+      "index": 3,
+      "title": "Du sang bleu",
+      "start_s": 13.0,
+      "end_s": 19.0,
+      "duration_s": 6,
+      "narration": "Et ce n'est pas tout : son sang est bleu, grâce à une molécule appelée hémocyanine.",
+      "caption": "Son sang est bleu !",
+      "media": null
+    },
+    {
+      "index": 4,
+      "title": "Une intelligence surprenante",
+      "start_s": 19.0,
+      "end_s": 27.0,
+      "duration_s": 8,
+      "narration": "Le poulpe est aussi très intelligent. Il peut résoudre des problèmes, ouvrir des récipients et apprendre en observant.",
+      "caption": "Un animal très intelligent",
+      "media": null
+    },
+    {
+      "index": 5,
+      "title": "Le camouflage",
+      "start_s": 27.0,
+      "end_s": 35.0,
+      "duration_s": 8,
+      "narration": "Mais son talent le plus spectaculaire est peut-être le camouflage. Il peut modifier sa couleur et sa texture pour se fondre dans son environnement.",
+      "caption": "Un camouflage incroyable",
+      "media": null
+    },
+    {
+      "index": 6,
+      "title": "Conclusion",
+      "start_s": 35.0,
+      "end_s": 41.0,
+      "duration_s": 6,
+      "narration": "Trois cœurs, du sang bleu et une intelligence étonnante : le poulpe ressemble vraiment à un extraterrestre venu des océans.",
+      "caption": "Incroyable, mais vrai !",
+      "media": null
+    }
+  ],
+  "status": "DRAFT",
+  "publication": "MANUAL_APPROVAL_ONLY"
+}

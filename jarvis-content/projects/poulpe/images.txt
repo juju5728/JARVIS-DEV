@@ -1,0 +1,13 @@
+file 'C:/Users/galli/Desktop/JARVIS-DEV/jarvis-content/projects/poulpe/assets/images/Poulpe majestueux dans les profondeurs-1.png'
+duration 6
+file 'C:/Users/galli/Desktop/JARVIS-DEV/jarvis-content/projects/poulpe/assets/images/Poulpe aux trois cœurs lumineux-2.png'
+duration 7
+file 'C:/Users/galli/Desktop/JARVIS-DEV/jarvis-content/projects/poulpe/assets/images/Poulpe abyssal aux veines bleues-3.png'
+duration 6
+file 'C:/Users/galli/Desktop/JARVIS-DEV/jarvis-content/projects/poulpe/assets/images/Poulpe et bocal sous-marin-4.png'
+duration 8
+file 'C:/Users/galli/Desktop/JARVIS-DEV/jarvis-content/projects/poulpe/assets/images/Poulpe camouflé sur le récif corallien-5.png'
+duration 8
+file 'C:/Users/galli/Desktop/JARVIS-DEV/jarvis-content/projects/poulpe/assets/images/Poulpe abyssal aux tentacules lumineux-6.png'
+duration 6
+file 'C:/Users/galli/Desktop/JARVIS-DEV/jarvis-content/projects/poulpe/assets/images/Poulpe abyssal aux tentacules lumineux-6.png'
