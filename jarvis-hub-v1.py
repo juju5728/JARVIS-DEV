@@ -3,7 +3,6 @@ import subprocess
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QApplication,
     QWidget,
@@ -22,7 +21,7 @@ class JarvisHub(QWidget):
     def __init__(self):
         super().__init__()
 
-        self.setWindowTitle("J.A.R.V.I.S HUB — Centre de contrôle")
+        self.setWindowTitle("J.A.R.V.I.S HUB - Centre de controle")
         self.resize(950, 500)
 
         self.setStyleSheet("""
@@ -72,7 +71,7 @@ class JarvisHub(QWidget):
         titre.setObjectName("titre")
         titre.setAlignment(Qt.AlignCenter)
 
-        sous_titre = QLabel("CENTRE DE CONTRÔLE DES MODULES")
+        sous_titre = QLabel("CENTRE DE CONTROLE DES MODULES")
         sous_titre.setObjectName("sous_titre")
         sous_titre.setAlignment(Qt.AlignCenter)
 
@@ -82,9 +81,17 @@ class JarvisHub(QWidget):
         boutons_layout = QHBoxLayout()
         boutons_layout.setSpacing(20)
 
-        self.bouton_business = QPushButton("🔧\nJARVIS BUSINESS\n\nModule en intégration")
-        self.bouton_content = QPushButton("🎬\nJARVIS CONTENT\n\nProjets vidéo")
-        self.bouton_concours = QPushButton("🎁\nJARVIS CONCOURS\n\nRecherche de concours")
+        self.bouton_business = QPushButton(
+            "JARVIS BUSINESS\n\nGestion professionnelle"
+        )
+
+        self.bouton_content = QPushButton(
+            "JARVIS CONTENT\n\nProjets video"
+        )
+
+        self.bouton_concours = QPushButton(
+            "JARVIS CONCOURS\n\nRecherche de concours"
+        )
 
         self.bouton_business.clicked.connect(self.ouvrir_business)
         self.bouton_content.clicked.connect(self.ouvrir_content)
@@ -96,7 +103,9 @@ class JarvisHub(QWidget):
 
         layout.addLayout(boutons_layout)
 
-        self.statut = QLabel("● HUB opérationnel — Sélectionnez un module")
+        self.statut = QLabel(
+            "HUB operationnel - Selectionnez un module"
+        )
         self.statut.setObjectName("statut")
         self.statut.setAlignment(Qt.AlignCenter)
 
@@ -105,25 +114,36 @@ class JarvisHub(QWidget):
         self.setLayout(layout)
 
     def ouvrir_business(self):
-        QMessageBox.information(
-            self,
-            "JARVIS Business",
-            "L'intégration de la version actuelle de JARVIS Business "
-            "sera réalisée prochainement."
-        )
-        self.statut.setText("● BUSINESS — Intégration en attente")
+        fichier = DOSSIER / "jarvis-business-v48-mobile.py"
+
+        if fichier.exists():
+            subprocess.Popen(
+                [sys.executable, str(fichier)],
+                cwd=str(DOSSIER)
+            )
+            self.statut.setText("BUSINESS - Module lance")
+        else:
+            QMessageBox.warning(
+                self,
+                "JARVIS Business",
+                "Le fichier du module Business est introuvable."
+            )
 
     def ouvrir_content(self):
         dossier_content = DOSSIER / "jarvis-content" / "projects"
 
         if dossier_content.exists():
-            subprocess.Popen(["explorer", str(dossier_content)])
-            self.statut.setText("● CONTENT — Dossier des projets ouvert")
+            subprocess.Popen(
+                ["explorer", str(dossier_content)]
+            )
+            self.statut.setText(
+                "CONTENT - Dossier des projets ouvert"
+            )
         else:
             QMessageBox.warning(
                 self,
                 "JARVIS Content",
-                "Le dossier des projets vidéo est introuvable."
+                "Le dossier des projets video est introuvable."
             )
 
     def ouvrir_concours(self):
@@ -134,7 +154,7 @@ class JarvisHub(QWidget):
                 [sys.executable, str(fichier)],
                 cwd=str(DOSSIER)
             )
-            self.statut.setText("● CONCOURS — Module lancé")
+            self.statut.setText("CONCOURS - Module lance")
         else:
             QMessageBox.warning(
                 self,
