@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "title": "La pluie de poissons de Yoro",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "aspect_ratio": "9:16",
+    "fps": 30
+  },
+  "approval_required": true,
+  "duration_s": 38,
+  "timeline": [
+    {
+      "index": 1,
+      "title": "Accroche — Yoro après la pluie",
+      "start_s": 0,
+      "end_s": 6,
+      "duration_s": 6,
+      "narration": "Au Honduras, près de Yoro, des poissons sont parfois retrouvés au sol après de fortes pluies.",
+      "caption": "Des poissons après la tempête ?",
+      "media": "assets/images/yoro_apres_tempete_01.png",
+      "visual_note": "Illustration de poissons retrouvés au sol après la pluie ; ne pas montrer de chute depuis les nuages."
+    },
+    {
+      "index": 2,
+      "title": "Localisation",
+      "start_s": 6,
+      "end_s": 11,
+      "duration_s": 5,
+      "narration": "Les habitants appellent ça la « pluie de poissons ».",
+      "caption": "Yoro, au Honduras",
+      "media": "assets/images/yoro_paysage_02.png",
+      "visual_note": "Plan d'établissement du lieu ; ajouter le libellé YORO — HONDURAS au montage."
+    },
+    {
+      "index": 3,
+      "title": "La question",
+      "start_s": 11,
+      "end_s": 16,
+      "duration_s": 5,
+      "narration": "Mais tombent-ils vraiment des nuages ? Aucune preuve ne le confirme.",
+      "caption": "Tombent-ils vraiment du ciel ?",
+      "media": "assets/images/orage_tropical_03.png",
+      "visual_note": "Orage tropical ; aucun poisson dans le ciel."
+    },
+    {
+      "index": 4,
+      "title": "Hypothèse des eaux souterraines",
+      "start_s": 16,
+      "end_s": 23,
+      "duration_s": 7,
+      "narration": "Une hypothèse évoque des poissons cachés dans des eaux souterraines, que les pluies feraient remonter.",
+      "caption": "Une hypothèse : les eaux souterraines",
+      "media": "assets/images/eaux_souterraines_04.png",
+      "visual_note": "Coupe pédagogique explicitement illustrative, pas une observation prouvée."
+    },
+    {
+      "index": 5,
+      "title": "Autre piste",
+      "start_s": 23,
+      "end_s": 30,
+      "duration_s": 7,
+      "narration": "D'autres parlent de trombes marines, mais cette explication reste discutée.",
+      "caption": "Une autre piste, encore discutée",
+      "media": "assets/images/trombe_marine_05.png",
+      "visual_note": "Illustrer une hypothèse générale sans montrer de poissons aspirés."
+    },
+    {
+      "index": 6,
+      "title": "Conclusion",
+      "start_s": 30,
+      "end_s": 38,
+      "duration_s": 8,
+      "narration": "L'origine exacte du phénomène demeure inconnue. Pour les habitants, c'est aussi une tradition et une fierté locale. Incroyable, mais vrai !",
+      "caption": "Un mystère toujours débattu",
+      "media": "assets/images/yoro_mystere_06.png",
+      "visual_note": "Fin calme et respectueuse ; ajouter le logo de la chaîne au montage si souhaité."
+    }
+  ],
+  "status": "DRAFT",
+  "publication": "MANUAL_APPROVAL_ONLY",
+  "asset_checklist": {
+    "images_generated": false,
+    "narration_generated": false,
+    "subtitles_prepared": true,
+    "video_rendered": false,
+    "human_approval": false
+  }
+}

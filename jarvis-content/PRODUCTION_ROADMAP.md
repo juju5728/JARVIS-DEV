@@ -10,17 +10,19 @@ Format cible : 9:16, narration française, sous-titres, accroche forte dans les 
 ## Production terminée récemment
 - [x] Foudre du Catatumbo — vidéo, narration et description préparées.
 
+## Dossiers préparés
+- [x] Pluie de poissons à Yoro — dossier éditorial créé : narration, sous-titres, timeline, 6 prompts visuels, description et hashtags. **La vidéo n'est pas encore rendue** : images, voix, montage et validation restent à faire.
+
 ## Prochain lot de production
-1. La pluie de poissons au Honduras
-2. Le lac qui change de couleur : le lac Hillier
-3. Le désert qui fleurit après des années
-4. Les pierres qui semblent marcher dans la Vallée de la Mort
-5. L'île aux serpents au Brésil
-6. La rivière bouillante d'Amazonie
-7. Les aurores boréales vues depuis l'espace
-8. La grotte des cristaux géants au Mexique
-9. Le phénomène des vagues carrées
-10. Les éclairs volcaniques
+1. Le lac qui change de couleur : le lac Hillier
+2. Le désert qui fleurit après des années
+3. Les pierres qui semblent marcher dans la Vallée de la Mort
+4. L'île aux serpents au Brésil
+5. La rivière bouillante d'Amazonie
+6. Les aurores boréales vues depuis l'espace
+7. La grotte des cristaux géants au Mexique
+8. Le phénomène des vagues carrées
+9. Les éclairs volcaniques
 
 ## Méthode de production
 Pour chaque vidéo :

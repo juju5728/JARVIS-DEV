@@ -1,0 +1,26 @@
+# IMAGES — LA PLUIE DE POISSONS DE YORO
+Format de chaque image : 1080 × 1920, vertical 9:16.
+Style commun : photoréalisme cinématographique, documentaire nature, lumière crédible, détails nets, profondeur de champ maîtrisée.
+Toutes les images sont des illustrations générées, pas des archives. Aucun texte, logo, filigrane ni signature dans les images.
+
+1. yoro_apres_tempete_01.png — 6 secondes
+Prompt : Photorealistic cinematic documentary illustration, a quiet rural street in Yoro, Honduras, immediately after a powerful tropical rainstorm, wet muddy ground, shallow puddles and a few small silver freshwater fish visible on the ground, lush tropical vegetation, heavy clouds beginning to clear, realistic Central American rural architecture, natural subdued light, vertical 9:16 composition, eye-level wide shot, no people in foreground, no fish falling from the sky, no text, no logo, no watermark.
+
+2. yoro_paysage_02.png — 5 secondes
+Prompt : Photorealistic cinematic aerial establishing view of the Yoro region in north-central Honduras, a small town nestled among lush green tropical hills, distant mountain ridges, humid atmosphere after rainfall, soft breaks in dark clouds, realistic geography and vegetation, high-end travel documentary photography, vertical 9:16, no labels, no map text, no logo, no watermark.
+Texte à ajouter au montage : « YORO — HONDURAS ».
+
+3. orage_tropical_03.png — 5 secondes
+Prompt : Dramatic but realistic tropical thunderstorm rolling over green hills and a rural village in Honduras, dense charcoal clouds, heavy sheets of rain, one distant lightning flash, wind moving palm leaves, cinematic natural-history documentary style, vertical 9:16, no fish in the air, no disaster exaggeration, no text, no logo, no watermark.
+
+4. eaux_souterraines_04.png — 7 secondes
+Prompt : High-quality educational 3D cutaway illustration of saturated tropical ground during extreme rainfall, rainwater filtering through layers of soil and rock into a natural underground water channel, a few small freshwater fish moving with the rising water toward a surface stream, scientifically plausible conceptual visualization, clear layered cross-section, cinematic lighting, vertical 9:16, no labels, no text, no logo, no watermark.
+Texte à ajouter au montage : « UNE HYPOTHÈSE ».
+
+5. trombe_marine_05.png — 7 secondes
+Prompt : Photorealistic educational documentary illustration of a waterspout forming over the Caribbean Sea, visible funnel connecting a dark storm cloud to the ocean surface, distant tropical coastline under storm clouds, realistic scale and weather, no fish or animals being lifted, vertical 9:16, cinematic but restrained, no text, no logo, no watermark.
+Texte à ajouter au montage : « AUTRE PISTE ÉVOQUÉE ».
+
+6. yoro_mystere_06.png — 8 secondes
+Prompt : Warm cinematic documentary-style view of a Honduran town at golden hour just after a storm, wet rooftops reflecting the last light, lush green hills in the distance, clouds opening to a calm sky, peaceful local atmosphere, respectful portrayal of a real place, vertical 9:16, no staged miracle, no falling fish, no readable signs, no text, no logo, no watermark.
+Texte à ajouter au montage : « UN MYSTÈRE TOUJOURS DÉBATTU ».
