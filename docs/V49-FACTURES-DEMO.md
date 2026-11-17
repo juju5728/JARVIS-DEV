@@ -27,15 +27,15 @@ python -m pip install -r requirements-v45-test.txt
 python -m unittest discover -s tests -v
 ```
 
-Décompte statique des méthodes de test présentes sur cette branche :
+Décompte statique des méthodes de test présentes sur cette branche (comptage des définitions `test_*`) :
 
-- V45 : 21
-- V46 : 13
+- V45 : 20
+- V46 : 12
 - V47 : 9
 - V48 : 14
 - V49 métier : 14
 - V49 PDF : 1
-- **Total : 72 méthodes**, dont 57 pour la régression V45–V48 et 15 nouvelles pour V49.
+- **Total : 70 méthodes**, dont 55 pour la régression V45–V48 et 15 nouvelles pour V49.
 
 `.github/workflows/v45.yml` prévoit cette commande sur Ubuntu et Windows, lors d'une pull request ou d'un lancement manuel. **Aucun résultat GitHub Actions ni statut de vérification n'est actuellement associé au HEAD V49 contrôlé le 17 novembre 2026**. Les tests sont donc présents, mais leur réussite sur ce HEAD n'est pas établie.
 
