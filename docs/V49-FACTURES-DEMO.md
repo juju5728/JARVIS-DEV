@@ -1,46 +1,59 @@
-# JARVIS Business V49 — première étape de facturation fictive
+# JARVIS Business V49 — facturation de démonstration
 
-**Statut : expérimental, non émis, non utilisable pour facturer un client.**
+**Statut : expérimental. Toutes les factures et tous les paiements sont fictifs, non émis et impropres à un usage comptable ou client.**
 
-## Périmètre réalisé
+## Périmètre actuellement présent dans le code
 
-- Module indépendant `jarvis_v49_factures_demo.py` : aucun changement des sources V45 à V48 ni de leurs fichiers de données.
-- Création d'une **copie de démonstration** depuis un **devis V48 brouillon non émis**. La confirmation humaine explicite `confirmation=True` est obligatoire.
-- Validation et recalcul des montants via `jarvis_v48_pdf.prepare`. Les totaux éventuellement stockés dans le devis ne sont pas crus.
-- Instantané figé des informations du devis, du client et de l'entreprise dans un registre SQLite **séparé**, obligatoirement nommé `factures-demo-v49.sqlite3`, situé dans un dossier préexistant choisi pour les tests. Un chemin symbolique est refusé pour éviter de rediriger le registre vers une autre base.
-- Numérotation interne **fictive** `DEMO-FAC-AAAA-000001`, unique par année dans ce registre. Transaction SQLite `BEGIN IMMEDIATE` pour empêcher les doublons sous concurrence ; un même devis ne peut être converti deux fois.
-- Consultation de la fiche, historique des règlements **simulés**, solde et état calculés. Confirmation humaine exigée pour chaque paiement ; pas de dépassement du solde.
-- `preparer_avoir_fictif` ne fournit qu'un aperçu **non enregistré**, sans numéro ni émission d'avoir.
+- `jarvis_v49_factures_demo.py` crée une copie de démonstration depuis un devis V48 au statut `BROUILLON_NON_EMIS`. La confirmation humaine explicite `confirmation=True` est obligatoire.
+- Le moteur `jarvis_v48_pdf.prepare` valide le devis et recalcule les montants ; les totaux éventuellement présents dans le JSON source ne sont pas utilisés comme référence.
+- Un instantané du devis, du client et de l'entreprise est conservé dans un registre SQLite distinct, attendu sous le nom `factures-demo-v49.sqlite3`.
+- La numérotation interne est fictive : `DEMO-FAC-AAAA-000001`. Une transaction `BEGIN IMMEDIATE` protège l'incrément concurrent ; un même devis ne peut pas être converti deux fois dans le registre.
+- La fiche et l'historique calculent le montant payé fictivement, le solde et le statut. Chaque paiement exige une confirmation humaine et ne peut pas dépasser le solde.
+- `preparer_avoir_fictif` renvoie uniquement un aperçu non enregistré, sans numéro et sans émission.
+- `jarvis_v49_pdf_demo.py` construit un PDF A4 **en mémoire** avec une palette bleu foncé/turquoise et la mention visible **« DÉMONSTRATION — NON ÉMISE — NE PAS ENVOYER »**. Le rendu ne crée pas de facture, ne modifie pas les paiements et n'envoie rien.
 
-## Exécution limitée aux tests
+## Limitation de sécurité connue — registre SQLite
 
-Dans un environnement isolé contenant les dépendances V45–V48 :
+Le code refuse un chemin symbolique et impose le nom `factures-demo-v49.sqlite3`, mais **il ne vérifie pas encore qu'un fichier ordinaire déjà présent à cet emplacement appartient à V49** : SQLite peut ouvrir ce fichier existant et le schéma peut être modifié par `CREATE TABLE IF NOT EXISTS`.
+
+En attendant une correction testée (marqueur d'application et refus des bases préexistantes non reconnues), utiliser uniquement un **nouveau dossier temporaire dédié et vide** pour les essais. Ne jamais pointer V49 vers une base Business existante, V45–V48 ou une base contenant des données réelles. Cette limite doit être corrigée avant tout usage local autre qu'un test isolé.
+
+## Tests présents et état réel de validation
+
+Commande prévue dans un environnement isolé :
 
 ```powershell
 python -m pip install -r requirements-v45-test.txt
 python -m unittest discover -s tests -v
 ```
 
-Les dix tests supplémentaires sont dans `tests/test_v49.py`. Ils créent exclusivement une base temporaire et des coordonnées fictives, et couvrent calculs, instantanés, unicité, concurrence, persistance, paiements, refus des entrées invalides et projet d'avoir.
+Décompte statique des méthodes de test présentes sur cette branche :
 
-**Validation factuelle au moment de l'ajout :** dix tests V49 réussis dans un environnement Python local avec une doublure minimale du moteur V48 ; **pas encore de réexécution de la suite complète V45–V49 contre les vrais modules du dépôt sur Windows ou GitHub Actions**. Le rapport antérieur V48 indiquait 55 tests réussis ; ce résultat ne prouve pas la réussite sur V49.
+- V45 : 21
+- V46 : 13
+- V47 : 9
+- V48 : 14
+- V49 métier : 14
+- V49 PDF : 1
+- **Total : 72 méthodes**, dont 57 pour la régression V45–V48 et 15 nouvelles pour V49.
 
-## Ce qui n'existe pas encore
+`.github/workflows/v45.yml` prévoit cette commande sur Ubuntu et Windows, lors d'une pull request ou d'un lancement manuel. **Aucun résultat GitHub Actions ni statut de vérification n'est actuellement associé au HEAD V49 contrôlé le 17 novembre 2026**. Les tests sont donc présents, mais leur réussite sur ce HEAD n'est pas établie.
 
-- Aucun PDF de facture V49 ; l'intégration visuelle dans le style V48 reste à développer et tester.
-- Aucun bouton dans Brave, aucune API V49, aucun accès iPhone, aucun envoi, aucune émission fiscale, aucun avoir effectif.
-- Pas de contrôle de conformité légale française ni de données réelles. La numérotation est uniquement un identifiant de simulation, **pas une numérotation de factures officielles**.
-- Le registre SQLite V49 ne doit jamais être utilisé comme registre comptable ou de facturation réelle.
+Le rapport historique `docs/V48-RESULTATS.md` mentionne 55 tests réussis avant V49 (41 V45–V47 et 14 V48). Ce résultat antérieur ne valide ni les ajouts V49 ni la suite complète actuelle. L'ancien compte-rendu de dix tests V49 avec une doublure minimale du moteur V48 ne constitue pas une validation de la branche actuelle contre les vrais modules.
 
-## Prochaines vérifications
+## Limites fonctionnelles restantes
 
-1. Exécuter la suite complète V45–V49 sur Linux et Windows avec les modules réels.
-2. Contrôler que la base temporaire V49 reste isolée de `JARVIS_V45_DATA_DIR` et des fichiers V48.
-3. Développer un PDF V49 A4 distinct, marqué « DÉMONSTRATION — NON ÉMISE », avec des tests d'extraction et de pagination.
-4. Ajouter ensuite une interface locale de consultation et de validation, sans émission ni envoi automatique.
+- Pas d'interface de facturation V49 intégrée à Brave ou à l'interface mobile, pas d'API V49 ni de parcours iPhone.
+- Le test PDF actuel vérifie la génération en mémoire et l'absence de modification de la fiche. Il ne vérifie pas encore l'extraction du texte, la pagination, les longues désignations ni le rendu visuel comparé à V48.
+- Pas de contrôle de conformité à la réglementation française, pas d'émission officielle, pas d'envoi, pas de paiement réel et pas d'avoir effectif.
+- La numérotation est un identifiant de simulation uniquement, jamais une numérotation de factures officielles.
 
-## Étape PDF V49 (ajoutée)
+## Prochaines étapes sûres
 
-Le module `jarvis_v49_pdf_demo.py` construit désormais **en mémoire uniquement** un PDF A4 de démonstration dans une palette proche de V48 (bleu foncé/turquoise). Il affiche obligatoirement « **DÉMONSTRATION — NON ÉMISE — NE PAS ENVOYER** », le numéro fictif, la source du devis, les lignes recalculées et le suivi fictif du solde.
+1. Ajouter un marqueur d'appartenance au registre V49 et refuser explicitement tout fichier SQLite préexistant non reconnu ; tester la création initiale concurrente et la préservation octet par octet d'une base préexistante.
+2. Compléter les tests PDF avec extraction du texte, totaux, mention de non-émission, longues lignes et multipage ; rapprocher le pied de page et les informations d'entreprise du modèle V48.
+3. Exécuter réellement `python -m unittest discover -s tests -v` sur Ubuntu et Windows avec les dépendances épinglées, puis examiner les journaux et corriger uniquement sur la branche V49.
+4. Après validation de la suite, intégrer une interface locale de consultation et de validation humaine, toujours sans émission ni envoi.
+5. Tester ensuite l'affichage et le parcours sur Windows 11 et iPhone.
 
-Le rendu ne crée aucune facture, ne modifie aucun paiement et ne réalise aucun envoi. Un test `tests/test_v49_pdf.py` vérifie que le PDF reste en mémoire et que le registre fictif est inchangé. **Ces nouveaux tests doivent encore être exécutés avec les dépendances réelles du dépôt, notamment sous Windows.**
+**Règle de sécurité : aucune facture officielle, aucun envoi, aucun déploiement public, aucune fusion vers `main`, aucune migration des données V45–V48.**
