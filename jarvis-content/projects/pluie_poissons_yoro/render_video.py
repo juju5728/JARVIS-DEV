@@ -246,9 +246,9 @@ def main() -> int:
         )
         subtitle_filter = (
             "subtitles=captions.srt:"
-            "force_style='FontName=Arial,FontSize=18,"
+            "force_style='FontName=Arial,FontSize=48,"
             "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
-            "BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=110'"
+            "BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=140'"
         )
         run([
             ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
