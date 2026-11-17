@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""Render the Yoro project as a vertical MP4 with FFmpeg.
+
+Expected layout:
+  timeline.json
+  narration.txt
+  subtitles.srt
+  assets/images/*.png
+  assets/narration.mp3
+
+The script never publishes anything. Human approval remains mandatory.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any
+
+FPS = 30
+VOICE = "fr-FR-DeniseNeural"
+RATE = "+5%"
+TIME_RE = re.compile(r"^(\d{2}):(\d{2}):(\d{2}),(\d{3})$")
+
+
+def seconds_from_srt(value: str) -> float:
+    match = TIME_RE.match(value.strip())
+    if not match:
+        raise ValueError(f"Horodatage SRT invalide : {value!r}")
+    hours, minutes, seconds, millis = map(int, match.groups())
+    return hours * 3600 + minutes * 60 + seconds + millis / 1000
+
+
+def validate_srt(path: Path, duration: float) -> list[str]:
+    errors: list[str] = []
+    if not path.is_file():
+        return [f"Sous-titres introuvables : {path}"]
+
+    cues: list[tuple[float, float]] = []
+    for line_number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+        if "-->" not in line:
+            continue
+        parts = [part.strip() for part in line.split("-->")]
+        if len(parts) != 2:
+            errors.append(f"Ligne SRT {line_number} : séparation temporelle invalide.")
+            continue
+        try:
+            start, end = (seconds_from_srt(part) for part in parts)
+        except ValueError as exc:
+            errors.append(f"Ligne SRT {line_number} : {exc}")
+            continue
+        if end <= start:
+            errors.append(f"Ligne SRT {line_number} : la fin doit suivre le début.")
+        if end > duration + 0.05:
+            errors.append(f"Ligne SRT {line_number} : le sous-titre dépasse la durée vidéo.")
+        cues.append((start, end))
+
+    if not cues:
+        errors.append("Aucun sous-titre horodaté trouvé.")
+    for previous, current in zip(cues, cues[1:]):
+        if current[0] < previous[0]:
+            errors.append("Les sous-titres ne sont pas dans l'ordre chronologique.")
+            break
+    return errors
+
+
+def validate_timeline(data: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+    video_format = data.get("format", {})
+    if video_format.get("width") != 1080 or video_format.get("height") != 1920:
+        errors.append("Le format doit être 1080 × 1920.")
+    if video_format.get("fps") != FPS:
+        errors.append(f"La cadence doit être de {FPS} images/s.")
+
+    scenes = data.get("timeline")
+    if not isinstance(scenes, list) or len(scenes) != 6:
+        errors.append("Le projet doit contenir exactement 6 scènes.")
+        return errors
+
+    cursor = 0.0
+    for index, scene in enumerate(scenes, 1):
+        start = scene.get("start_s")
+        end = scene.get("end_s")
+        duration = scene.get("duration_s")
+        if not all(isinstance(value, (int, float)) for value in (start, end, duration)):
+            errors.append(f"Scène {index} : horaires ou durée manquants.")
+            continue
+        if abs(float(start) - cursor) > 0.001:
+            errors.append(f"Scène {index} : rupture ou chevauchement dans la timeline.")
+        if float(end) <= float(start):
+            errors.append(f"Scène {index} : durée non positive.")
+        if abs((float(end) - float(start)) - float(duration)) > 0.001:
+            errors.append(f"Scène {index} : durée incohérente.")
+        media = Path(str(scene.get("media", "")))
+        if media.is_absolute() or ".." in media.parts or not str(media):
+            errors.append(f"Scène {index} : chemin média non sûr.")
+        cursor = float(end)
+
+    declared_duration = data.get("duration_s")
+    if not isinstance(declared_duration, (int, float)) or abs(float(declared_duration) - cursor) > 0.001:
+        errors.append("La durée totale déclarée ne correspond pas à la timeline.")
+    if data.get("approval_required") is not True:
+        errors.append("La validation humaine doit rester obligatoire.")
+    return errors
+
+
+def run(command: list[str], cwd: Path | None = None) -> None:
+    subprocess.run(command, cwd=cwd, check=True)
+
+
+def find_ffmpeg(explicit: str | None) -> str:
+    candidate = explicit or shutil.which("ffmpeg")
+    if candidate and Path(candidate).is_file():
+        return str(Path(candidate))
+    if candidate and shutil.which(candidate):
+        return candidate
+    raise RuntimeError(
+        "FFmpeg est introuvable. Ajoute-le au PATH ou indique son chemin avec --ffmpeg."
+    )
+
+
+def generate_voice(project: Path, audio_path: Path) -> None:
+    edge_tts = shutil.which("edge-tts")
+    if not edge_tts:
+        raise RuntimeError("edge-tts est introuvable. Installe-le avec : pip install edge-tts")
+    narration_path = project / "narration.txt"
+    narration = narration_path.read_text(encoding="utf-8").strip()
+    if not narration:
+        raise RuntimeError("narration.txt est vide.")
+    audio_path.parent.mkdir(parents=True, exist_ok=True)
+    run([
+        edge_tts, "--voice", VOICE, "--rate", RATE,
+        "--text", narration, "--write-media", str(audio_path)
+    ])
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project", type=Path, default=Path(__file__).resolve().parent)
+    parser.add_argument("--ffmpeg", help="Chemin complet vers ffmpeg.exe si absent du PATH.")
+    parser.add_argument("--audio", type=Path, help="Fichier audio MP3 à utiliser.")
+    parser.add_argument("--output", type=Path, help="Chemin du MP4 final.")
+    parser.add_argument("--generate-voice", action="store_true",
+                        help="Générer narration.mp3 avec edge-tts si nécessaire.")
+    parser.add_argument("--check-only", action="store_true",
+                        help="Vérifier timeline, sous-titres et ressources sans encoder.")
+    args = parser.parse_args()
+
+    project = args.project.resolve()
+    timeline_path = project / "timeline.json"
+    subtitles_path = project / "subtitles.srt"
+    audio_path = (args.audio or project / "assets" / "narration.mp3").resolve()
+    output_path = (args.output or project / "exports" / "pluie_poissons_yoro_final.mp4").resolve()
+
+    if not timeline_path.is_file():
+        print(f"ERREUR : timeline.json introuvable dans {project}", file=sys.stderr)
+        return 2
+
+    data = json.loads(timeline_path.read_text(encoding="utf-8"))
+    errors = validate_timeline(data)
+    duration = float(data.get("duration_s", 0))
+    errors.extend(validate_srt(subtitles_path, duration))
+
+    image_paths: list[Path] = []
+    for index, scene in enumerate(data.get("timeline", []), 1):
+        media = Path(str(scene.get("media", "")))
+        image_path = (project / media).resolve()
+        if not image_path.is_file():
+            errors.append(f"Visuel scène {index} manquant : {image_path}")
+        else:
+            image_paths.append(image_path)
+
+    if args.generate_voice and not audio_path.is_file():
+        try:
+            generate_voice(project, audio_path)
+        except (OSError, RuntimeError, subprocess.CalledProcessError) as exc:
+            errors.append(f"Génération de la narration impossible : {exc}")
+
+    if not audio_path.is_file():
+        errors.append(f"Audio de narration manquant : {audio_path}")
+
+    if errors:
+        print("VÉRIFICATION : ÉCHEC")
+        for error in errors:
+            print(f" - {error}")
+        if args.check_only:
+            print("\nAjoute les 6 images dans assets/images/ et la narration dans assets/narration.mp3.")
+        return 2
+
+    print("VÉRIFICATION : OK — 6 visuels, timeline continue, sous-titres et narration présents.")
+    if args.check_only:
+        return 0
+
+    try:
+        ffmpeg = find_ffmpeg(args.ffmpeg)
+    except RuntimeError as exc:
+        print(f"ERREUR : {exc}", file=sys.stderr)
+        return 2
+
+    fps = int(data["format"]["fps"])
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    with tempfile.TemporaryDirectory(prefix="jarvis_yoro_") as temporary:
+        work = Path(temporary)
+        clip_paths: list[Path] = []
+
+        for index, (scene, image_path) in enumerate(zip(data["timeline"], image_paths), 1):
+            clip = work / f"scene_{index:02d}.mp4"
+            frames = round(float(scene["duration_s"]) * fps)
+            video_filter = (
+                "scale=1080:1920:force_original_aspect_ratio=increase,"
+                "crop=1080:1920,"
+                "zoompan=z='min(zoom+0.00035,1.05)':"
+                "x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
+                f"d=1:s=1080x1920:fps={fps},setsar=1,format=yuv420p"
+            )
+            run([
+                ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+                "-loop", "1", "-framerate", str(fps), "-i", str(image_path),
+                "-vf", video_filter, "-frames:v", str(frames),
+                "-an", "-c:v", "libx264", "-preset", "medium",
+                "-crf", "20", "-pix_fmt", "yuv420p", str(clip)
+            ])
+            clip_paths.append(clip)
+            print(f"Scène {index}/6 encodée ({scene['duration_s']} s).")
+
+        concat_file = work / "concat.txt"
+        concat_file.write_text(
+            "".join(f"file '{clip.name}'\n" for clip in clip_paths),
+            encoding="utf-8"
+        )
+        silent_video = work / "video_sans_audio.mp4"
+        run([
+            ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+            "-f", "concat", "-safe", "0", "-i", str(concat_file),
+            "-c", "copy", str(silent_video)
+        ], cwd=work)
+
+        (work / "captions.srt").write_text(
+            subtitles_path.read_text(encoding="utf-8-sig"), encoding="utf-8"
+        )
+        subtitle_filter = (
+            "subtitles=captions.srt:"
+            "force_style='FontName=Arial,FontSize=18,"
+            "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
+            "BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=110'"
+        )
+        run([
+            ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+            "-i", str(silent_video), "-i", str(audio_path),
+            "-map", "0:v:0", "-map", "1:a:0",
+            "-vf", subtitle_filter, "-af", "apad", "-t", str(duration),
+            "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+            "-movflags", "+faststart", str(output_path)
+        ], cwd=work)
+
+    print(f"MP4 créé : {output_path}")
+    print("Publication non effectuée : validation humaine obligatoire.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
