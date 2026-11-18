@@ -1,0 +1,28 @@
+# VISUELS — LAKE HILLIER
+Format : 1080 × 1920, vertical 9:16.
+Style commun : documentaire nature cinématographique, photoréalisme maîtrisé, lumière crédible, détails nets, couleurs naturelles.
+Toutes les images sont des illustrations générées. Aucun texte, logo, filigrane ni signature dans les images.
+
+1. lac_rose_historique_01.png — 5 secondes
+Prompt : Photorealistic cinematic aerial documentary illustration of Lake Hillier on Middle Island, Western Australia, in its historically vivid bubblegum-pink appearance, bright pink hypersaline lake surrounded by dense dark green coastal forest, deep blue Southern Ocean visible beyond the island, high-altitude drone perspective, realistic Australian coastline, vertical 9:16 composition, no labels, no text, no logo, no watermark.
+Texte à ajouter au montage : « AUTREFOIS ».
+
+2. middle_island_02.png — 5 secondes
+Prompt : Photorealistic cinematic aerial establishing shot of Middle Island in the Recherche Archipelago off the coast of Western Australia, rugged island with dense eucalyptus woodland, turquoise and deep blue Southern Ocean, remote untouched coastline, high-end nature documentary photography, vertical 9:16, no artificial landmarks, no labels, no text, no logo, no watermark.
+Texte à ajouter au montage : « MIDDLE ISLAND — AUSTRALIE-OCCIDENTALE ».
+
+3. microbes_pigments_03.png — 7 secondes
+Prompt : High-end scientific 3D visualization of a diverse community of microscopic salt-loving microorganisms suspended in hypersaline pink lake water, several distinct bacteria and archaea forms plus tiny green microalgae, subtle red-orange carotenoid-like pigments diffusing through the brine, realistic microscopic depth of field, educational documentary aesthetic, vertical 9:16, clearly an artistic scientific visualization, no labels, no text, no logo, no watermark.
+Texte à ajouter au montage : « DES MICROBES PRODUCTEURS DE PIGMENTS ».
+
+4. pluies_2022_04.png — 7 secondes
+Prompt : Cinematic realistic documentary illustration of a powerful rainstorm over a remote island lake in Western Australia, sheets of rain falling across the forested island, freshwater runoff flowing from the slopes toward the lake, dark storm clouds and muted natural light, restrained scientific storytelling, vertical 9:16, no dramatic flooding, no text, no logo, no watermark.
+Texte à ajouter au montage : « PLUIES EXCEPTIONNELLES EN 2022 ».
+
+5. lac_decolore_05.png — 7 secondes
+Prompt : Photorealistic aerial documentary illustration of Lake Hillier after its famous pink colour faded, muted tea-brown and grey-green lake water, white salt margins, dense green forest around the shoreline, blue Southern Ocean in the distance, realistic natural light, vertical 9:16, do not make the water vivid pink, no labels, no text, no logo, no watermark.
+Texte à ajouter au montage : « LE ROSE BONBON S'EST EFFACÉ ».
+
+6. retour_incertain_06.png — 7 secondes
+Prompt : Quiet cinematic aerial documentary illustration of Lake Hillier in its current discoloured state at soft late-afternoon light, muted grey-green water, forested Middle Island and the Southern Ocean, gentle sunlight breaking through clouds, contemplative natural atmosphere, no artificial pink recolouring, vertical 9:16, no text, no logo, no watermark.
+Texte à ajouter au montage : « QUAND LE ROSE REVIENDRA-T-IL ? ».
