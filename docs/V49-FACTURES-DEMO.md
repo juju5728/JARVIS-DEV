@@ -47,6 +47,12 @@ Décompte statique des méthodes de test présentes sur cette branche (comptage 
 
 Le rapport historique `docs/V48-RESULTATS.md` mentionne 55 tests réussis avant V49 (41 V45–V47 et 14 V48). Ce résultat antérieur ne valide ni les ajouts V49 ni la suite complète actuelle. L'ancien compte-rendu de dix tests V49 avec une doublure minimale du moteur V48 ne constitue pas une validation de la branche actuelle contre les vrais modules.
 
+## État CI du 18 novembre 2026
+
+Le premier passage de la suite sur Ubuntu a réussi (73 tests). Sur Windows, les 73 méthodes de test ont réussi, mais le nettoyage de `tests/test_v48.py::WebTests.tearDownClass` a échoué avec `WinError 32` sur `business.db` : le serveur HTTP de test utilise des workers daemonisés et son `server_close()` ne les attend pas.
+
+Le lanceur `tests/run_regression.py` ajouté à V49 désactive les workers daemonisés pour les tests et demande à `server_close()` de les attendre. Le workflow utilise ce lanceur ; aucun fichier métier ni test V45–V48 n'est modifié. La nouvelle exécution Windows doit confirmer ce correctif avant de déclarer la régression complète verte.
+
 ## Limites fonctionnelles restantes
 
 - Pas d'interface de facturation V49 intégrée à Brave ou à l'interface mobile, pas d'API V49 ni de parcours iPhone.
