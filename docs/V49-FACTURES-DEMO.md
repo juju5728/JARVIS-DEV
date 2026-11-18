@@ -49,9 +49,9 @@ Le rapport historique `docs/V48-RESULTATS.md` mentionne 55 tests réussis avant 
 
 ## État CI du 18 novembre 2026
 
-Le premier passage de la suite sur Ubuntu a réussi (73 tests). Sur Windows, les 73 méthodes de test ont réussi, mais le nettoyage de `tests/test_v48.py::WebTests.tearDownClass` a échoué avec `WinError 32` sur `business.db` : le serveur HTTP de test utilise des workers daemonisés et son `server_close()` ne les attend pas.
+Le premier passage de la suite sur Ubuntu a réussi (73 tests). Sur Windows, les 73 méthodes de test ont réussi, mais le nettoyage de `tests/test_v48.py::WebTests.tearDownClass` a échoué avec `WinError 32` sur `business.db`.
 
-Le lanceur `tests/run_regression.py` ajouté à V49 désactive les workers daemonisés pour les tests et demande à `server_close()` de les attendre. Le workflow utilise ce lanceur ; aucun fichier métier ni test V45–V48 n'est modifié. La nouvelle exécution Windows doit confirmer ce correctif avant de déclarer la régression complète verte.
+Le lanceur `tests/run_regression.py` ajouté à V49 attend la fin des workers HTTP et enveloppe uniquement la connexion SQLite créée dans `WebTests.setUpClass` avec une fermeture explicite : le context manager natif SQLite commit/rollback, mais ne ferme pas la connexion. Le workflow utilise ce lanceur ; aucun fichier métier ni test V45–V48 n'est modifié. La nouvelle exécution Windows doit confirmer ce correctif avant de déclarer la régression complète verte.
 
 ## Limites fonctionnelles restantes
 
