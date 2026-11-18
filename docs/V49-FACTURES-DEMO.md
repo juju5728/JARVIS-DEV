@@ -43,15 +43,22 @@ Décompte statique des méthodes de test présentes sur cette branche (comptage 
 - V49 PDF : 1
 - **Total : 73 méthodes**, dont 55 pour la régression V45–V48 et 18 nouvelles pour V49.
 
-`.github/workflows/v45.yml` prévoit cette commande sur Ubuntu et Windows, lors d'une pull request ou d'un lancement manuel. **Aucun résultat GitHub Actions ni statut de vérification n'est actuellement associé au HEAD V49 contrôlé le 17 novembre 2026**. Les tests sont donc présents, mais leur réussite sur ce HEAD n'est pas établie.
+`.github/workflows/v45.yml` exécute cette suite sur Ubuntu et Windows lors d'une pull request ou d'un lancement manuel. La validation du 18 novembre 2026 sur le commit indiqué ci-dessus est verte sur les deux runners.
 
 Le rapport historique `docs/V48-RESULTATS.md` mentionne 55 tests réussis avant V49 (41 V45–V47 et 14 V48). Ce résultat antérieur ne valide ni les ajouts V49 ni la suite complète actuelle. L'ancien compte-rendu de dix tests V49 avec une doublure minimale du moteur V48 ne constitue pas une validation de la branche actuelle contre les vrais modules.
 
-## État CI du 18 novembre 2026
+## Validation CI — 18 novembre 2026
 
-Le premier passage de la suite sur Ubuntu a réussi (73 tests). Sur Windows, les 73 méthodes de test ont réussi, mais le nettoyage de `tests/test_v48.py::WebTests.tearDownClass` a échoué avec `WinError 32` sur `business.db`.
+Commit de code testé : `6807cc8a566402cf7b664e42c70ceb9c943809db`. Exécution GitHub Actions `44214353920` :
 
-Le lanceur `tests/run_regression.py` ajouté à V49 attend la fin des workers HTTP et enveloppe uniquement la connexion SQLite créée dans `WebTests.setUpClass` avec une fermeture explicite : le context manager natif SQLite commit/rollback, mais ne ferme pas la connexion. Le workflow utilise ce lanceur ; aucun fichier métier ni test V45–V48 n'est modifié. La nouvelle exécution Windows doit confirmer ce correctif avant de déclarer la régression complète verte.
+| Environnement | Commande | Résultat |
+| --- | --- | --- |
+| Ubuntu latest | `python tests/run_regression.py` | **73 tests — OK — 7,413 s** |
+| Windows latest | `python tests/run_regression.py` | **73 tests — OK — 22,808 s** |
+
+La matrice Ubuntu/Windows est verte. Les 73 tests se répartissent en 55 tests de régression V45–V48 et 18 tests V49 (17 métier, 1 PDF). Les 55 tests V45–V48 passent sur les deux runners.
+
+Le runner V49 attend la fin des workers HTTP et ferme explicitement la connexion SQLite du fixture V48 avant le nettoyage temporaire. Il ne modifie aucun module métier ni fichier de test V45–V48 ; seule l'orchestration CI a été adaptée. Les premières exécutions Windows avaient signalé `WinError 32` pendant le nettoyage ; le correctif du runner est désormais validé sur Windows latest.
 
 ## Limites fonctionnelles restantes
 
@@ -62,9 +69,9 @@ Le lanceur `tests/run_regression.py` ajouté à V49 attend la fin des workers HT
 
 ## Prochaines étapes sûres
 
-1. Exécuter les nouveaux tests de marqueur, de refus des fichiers préexistants et de création concurrente sur Ubuntu et Windows ; contrôler les journaux CI.
+1. Compléter les tests PDF par extraction du texte, vérification des montants affichés, longues désignations et multipage ; rapprocher le pied de page et les informations d'entreprise du modèle V48.
 2. Compléter les tests PDF avec extraction du texte, totaux, mention de non-émission, longues lignes et multipage ; rapprocher le pied de page et les informations d'entreprise du modèle V48.
-3. Exécuter réellement `python -m unittest discover -s tests -v` sur Ubuntu et Windows avec les dépendances épinglées, puis examiner les journaux et corriger uniquement sur la branche V49.
+3. Effectuer un essai manuel sur le PC Windows 11 avec un nouveau dossier de données fictives et vérifier le PDF dans un lecteur local.
 4. Après validation de la suite, intégrer une interface locale de consultation et de validation humaine, toujours sans émission ni envoi.
 5. Tester ensuite l'affichage et le parcours sur Windows 11 et iPhone.
 
