@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "title": "Lake Hillier : le lac rose qui a perdu sa couleur",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "aspect_ratio": "9:16",
+    "fps": 30
+  },
+  "approval_required": true,
+  "duration_s": 38,
+  "timeline": [
+    {
+      "index": 1,
+      "title": "Accroche — le lac rose décoloré",
+      "start_s": 0,
+      "end_s": 5,
+      "duration_s": 5,
+      "narration": "Imagine un lac rose bonbon… qui a perdu sa couleur.",
+      "caption": "Un lac rose… qui a perdu sa couleur",
+      "media": "assets/images/lac_rose_historique_01.png",
+      "visual_note": "Vue aérienne illustrative du lac dans son ancienne apparence rose ; ajouter AUTREFOIS."
+    },
+    {
+      "index": 2,
+      "title": "Localisation",
+      "start_s": 5,
+      "end_s": 10,
+      "duration_s": 5,
+      "narration": "C'est Lake Hillier, sur Middle Island, au large de l'Australie-Occidentale.",
+      "caption": "Middle Island — Australie-Occidentale",
+      "media": "assets/images/middle_island_02.png",
+      "visual_note": "Plan d'établissement de l'île et de l'océan ; ajouter le libellé géographique au montage."
+    },
+    {
+      "index": 3,
+      "title": "L'origine biologique de la couleur",
+      "start_s": 10,
+      "end_s": 17,
+      "duration_s": 7,
+      "narration": "Sa teinte est liée à plusieurs microbes capables de produire des pigments dans une eau extrêmement salée.",
+      "caption": "Des microbes producteurs de pigments",
+      "media": "assets/images/microbes_pigments_03.png",
+      "visual_note": "Visualisation scientifique illustrative d'une communauté microbienne pigmentée."
+    },
+    {
+      "index": 4,
+      "title": "Les pluies de 2022",
+      "start_s": 17,
+      "end_s": 24,
+      "duration_s": 7,
+      "narration": "Mais de fortes pluies en 2022 ont dilué l'eau et abaissé sa salinité.",
+      "caption": "2022 : les pluies diluent le lac",
+      "media": "assets/images/pluies_2022_04.png",
+      "visual_note": "Orage et ruissellement sur une île ; illustration, pas une archive de l'événement."
+    },
+    {
+      "index": 5,
+      "title": "Le changement visible",
+      "start_s": 24,
+      "end_s": 31,
+      "duration_s": 7,
+      "narration": "En 2026, le tourisme officiel indiquait que le rose bonbon n'était toujours pas revenu.",
+      "caption": "Le rose bonbon n'est plus garanti",
+      "media": "assets/images/lac_decolore_05.png",
+      "visual_note": "Vue aérienne illustrative d'une eau décolorée, sans prétendre montrer une photographie actuelle."
+    },
+    {
+      "index": 6,
+      "title": "Conclusion — retour incertain",
+      "start_s": 31,
+      "end_s": 38,
+      "duration_s": 7,
+      "narration": "L'évaporation pourrait refaire monter le sel, mais personne ne sait quand la couleur reviendra. Incroyable, mais vrai !",
+      "caption": "Quand le rose reviendra-t-il ?",
+      "media": "assets/images/retour_incertain_06.png",
+      "visual_note": "Plan calme du lac décoloré sous une lumière changeante ; ne pas simuler un retour déjà réalisé."
+    }
+  ],
+  "status": "DRAFT",
+  "publication": "MANUAL_APPROVAL_ONLY",
+  "asset_checklist": {
+    "images_generated": false,
+    "narration_generated": false,
+    "subtitles_prepared": true,
+    "video_rendered": false,
+    "human_approval": false
+  }
+}
