@@ -80,6 +80,7 @@ def _connecter(chemin, *, creation=False):
         if created:
             # Marqueur SQLite propre à V49, posé uniquement sur le fichier
             # que ce processus vient de créer avec O_EXCL.
+            connexion.execute('BEGIN IMMEDIATE')
             connexion.execute(f'PRAGMA application_id={APPLICATION_ID}')
             connexion.execute(f'PRAGMA user_version={DATABASE_VERSION}')
             connexion.commit()
@@ -96,7 +97,8 @@ def _connecter(chemin, *, creation=False):
                     raise ValueError('Fichier préexistant non reconnu comme registre SQLite V49.') from exc
                 if application_id == APPLICATION_ID and version == DATABASE_VERSION:
                     break
-                if creation and application_id == 0 and version == 0 and time.monotonic() < deadline:
+                if (creation and application_id in (0, APPLICATION_ID)
+                        and version in (0, DATABASE_VERSION) and time.monotonic() < deadline):
                     time.sleep(0.01)
                     continue
                 raise ValueError('Registre existant refusé : marqueur V49 absent ou invalide. Aucun fichier préexistant n’est initialisé.')
