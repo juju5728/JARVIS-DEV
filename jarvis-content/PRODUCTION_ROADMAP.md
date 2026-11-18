@@ -43,3 +43,14 @@ Comparer régulièrement les vidéos selon :
 - sujet et accroche utilisés.
 
 L'objectif est d'identifier les thèmes qui génèrent la meilleure rétention et d'orienter progressivement les prochains lots de production.
+
+
+## Contrôle qualité automatisé
+
+- [x] Tests unitaires du moteur de rendu ajoutés dans `tests/test_content_render_video.py`.
+- [x] Vérification des six scènes, de la continuité, des chemins médias, des doublons visuels et des chevauchements SRT.
+- [x] Validation des manifests et sous-titres réels de Yoro et Lake Hillier.
+- [x] Workflow GitHub Actions ajouté sur la branche contenu.
+- [x] **15 tests réussis le 18 novembre 2026** ; le workflow a été vérifié après le dernier changement.
+
+Le contrôle automatisé valide les fichiers éditoriaux et le moteur, mais ne remplace pas le contrôle visuel du MP4 final. Les images, la narration audio et l'export restent à produire pour Yoro et Lake Hillier.
