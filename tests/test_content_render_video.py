@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 
 SCRIPT = (
@@ -102,3 +103,18 @@ def test_srt_rejects_cue_after_video_end(tmp_path):
     )
     errors = render_video.validate_srt(subtitles, 4.0)
     assert any("dépasse la durée vidéo" in error for error in errors)
+
+
+
+def test_yoro_project_files_pass_validation():
+    project = SCRIPT.parent
+    timeline = json.loads((project / "timeline.json").read_text(encoding="utf-8"))
+    assert render_video.validate_timeline(timeline) == []
+    assert render_video.validate_srt(project / "subtitles.srt", timeline["duration_s"]) == []
+
+
+def test_hillier_project_files_pass_validation():
+    project = SCRIPT.parents[1] / "lac_hillier"
+    timeline = json.loads((project / "timeline.json").read_text(encoding="utf-8"))
+    assert render_video.validate_timeline(timeline) == []
+    assert render_video.validate_srt(project / "subtitles.srt", timeline["duration_s"]) == []
