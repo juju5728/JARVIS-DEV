@@ -50,15 +50,14 @@ def _fermer_connexion_fixture_v48():
     test_v48.WebTests.setUpClass = classmethod(setup)
 
 
-_fermer_connexion_fixture_v48()
-
-
 def main():
+    # Discover d'abord : test_v45 fixe JARVIS_V45_DATA_DIR avant d'importer core.
     suite = unittest.defaultTestLoader.discover(
         start_dir=str(ROOT / "tests"),
         pattern="test*.py",
         top_level_dir=str(ROOT / "tests"),
     )
+    _fermer_connexion_fixture_v48()
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     raise SystemExit(0 if result.wasSuccessful() else 1)
 
