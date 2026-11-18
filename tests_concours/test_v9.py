@@ -114,6 +114,44 @@ class ConcoursV9Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             runner.lire_flux_public("https://user@news.google.com/rss")
 
+    def test_collector_empty_results_preserves_existing_file_bytes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "v9-pistes.json"
+            existing = [{"url": "https://organisateur.example/concours",
+                         "statut": "Confirmé manuellement", "preuve": "Contrôle humain conservé"}]
+            runner.sauvegarder(output, existing)
+            before = output.read_bytes()
+            empty_feed = b"<?xml version='1.0'?><rss><channel/></rss>"
+            with patch.object(runner, "OUTPUT", output), patch.object(
+                runner, "lire_flux_public", return_value=empty_feed
+            ):
+                count, errors = runner.rechercher()
+            self.assertEqual(count, 0)
+            self.assertEqual(errors, [])
+            self.assertEqual(output.read_bytes(), before)
+
+    def test_collector_refuses_corrupt_existing_file_without_overwrite(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "v9-pistes.json"
+            contenu = b'{"fiche": [json invalide'
+            output.write_bytes(contenu)
+            with patch.object(runner, "OUTPUT", output), patch.object(
+                runner, "lire_flux_public", return_value=fixture()
+            ):
+                with self.assertRaises(ValueError):
+                    runner.rechercher()
+            self.assertEqual(output.read_bytes(), contenu)
+
+    def test_atomic_save_failure_preserves_previous_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "v9-pistes.json"
+            runner.sauvegarder(output, [{"statut": "Confirmé manuellement"}])
+            before = output.read_bytes()
+            with self.assertRaises(TypeError):
+                runner.sauvegarder(output, [object()])
+            self.assertEqual(output.read_bytes(), before)
+            self.assertEqual(list(output.parent.glob(".v9-*.tmp")), [])
+
     def test_merge_does_not_overwrite_human_review(self):
         existing = [{"url": "https://organisateur.example/concours",
                      "statut": "Confirmé manuellement", "preuve": "Texte vérifié"}]

@@ -28,7 +28,7 @@ Ce statut est une **déclaration humaine**, pas une garantie juridique. Le colle
 python -m unittest discover -s tests_concours -v
 ```
 
-Les tests couvrent les liens privés, les doublons RSS, les lots, les dates, les frais, les preuves et la conservation des fiches existantes. GitHub Actions exécute les tests sur Windows et Ubuntu.
+Les 13 tests couvrent les liens privés, les doublons RSS, les lots, les dates, les frais, les preuves, la conservation des fiches humaines, l'absence de nouveaux résultats, les fichiers existants corrompus et l'échec d'une sauvegarde atomique. GitHub Actions exécute les tests sur Windows et Ubuntu.
 
 ## Suite envisagée
 
