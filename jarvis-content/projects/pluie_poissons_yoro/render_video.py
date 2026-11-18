@@ -14,12 +14,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 FPS = 30
@@ -41,8 +42,13 @@ def validate_srt(path: Path, duration: float) -> list[str]:
     if not path.is_file():
         return [f"Sous-titres introuvables : {path}"]
 
+    try:
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+    except (OSError, UnicodeError) as exc:
+        return [f"Lecture des sous-titres impossible : {exc}"]
+
     cues: list[tuple[float, float]] = []
-    for line_number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+    for line_number, line in enumerate(lines, 1):
         if "-->" not in line:
             continue
         parts = [part.strip() for part in line.split("-->")]
@@ -58,24 +64,32 @@ def validate_srt(path: Path, duration: float) -> list[str]:
             errors.append(f"Ligne SRT {line_number} : la fin doit suivre le début.")
         if end > duration + 0.05:
             errors.append(f"Ligne SRT {line_number} : le sous-titre dépasse la durée vidéo.")
+        if cues:
+            previous_start, previous_end = cues[-1]
+            if start < previous_start:
+                errors.append("Les sous-titres ne sont pas dans l'ordre chronologique.")
+            if start < previous_end - 0.001:
+                errors.append(f"Ligne SRT {line_number} : chevauchement avec le sous-titre précédent.")
         cues.append((start, end))
 
     if not cues:
         errors.append("Aucun sous-titre horodaté trouvé.")
-    for previous, current in zip(cues, cues[1:]):
-        if current[0] < previous[0]:
-            errors.append("Les sous-titres ne sont pas dans l'ordre chronologique.")
-            break
     return errors
 
 
 def validate_timeline(data: dict[str, Any]) -> list[str]:
     errors: list[str] = []
-    video_format = data.get("format", {})
-    if video_format.get("width") != 1080 or video_format.get("height") != 1920:
-        errors.append("Le format doit être 1080 × 1920.")
-    if video_format.get("fps") != FPS:
-        errors.append(f"La cadence doit être de {FPS} images/s.")
+    if not isinstance(data, dict):
+        return ["La timeline doit être un objet JSON."]
+
+    video_format = data.get("format")
+    if not isinstance(video_format, dict):
+        errors.append("Les paramètres du format vidéo sont absents ou invalides.")
+    else:
+        if video_format.get("width") != 1080 or video_format.get("height") != 1920:
+            errors.append("Le format doit être 1080 × 1920.")
+        if video_format.get("fps") != FPS:
+            errors.append(f"La cadence doit être de {FPS} images/s.")
 
     scenes = data.get("timeline")
     if not isinstance(scenes, list) or len(scenes) != 6:
@@ -83,26 +97,67 @@ def validate_timeline(data: dict[str, Any]) -> list[str]:
         return errors
 
     cursor = 0.0
+    seen_media: set[str] = set()
     for index, scene in enumerate(scenes, 1):
-        start = scene.get("start_s")
-        end = scene.get("end_s")
-        duration = scene.get("duration_s")
-        if not all(isinstance(value, (int, float)) for value in (start, end, duration)):
-            errors.append(f"Scène {index} : horaires ou durée manquants.")
+        if not isinstance(scene, dict):
+            errors.append(f"Scène {index} : entrée invalide.")
             continue
-        if abs(float(start) - cursor) > 0.001:
-            errors.append(f"Scène {index} : rupture ou chevauchement dans la timeline.")
-        if float(end) <= float(start):
-            errors.append(f"Scène {index} : durée non positive.")
-        if abs((float(end) - float(start)) - float(duration)) > 0.001:
-            errors.append(f"Scène {index} : durée incohérente.")
-        media = Path(str(scene.get("media", "")))
-        if media.is_absolute() or ".." in media.parts or not str(media):
-            errors.append(f"Scène {index} : chemin média non sûr.")
-        cursor = float(end)
+
+        if type(scene.get("index")) is not int or scene.get("index") != index:
+            errors.append(f"Scène {index} : index attendu {index}.")
+
+        start_value = scene.get("start_s")
+        end_value = scene.get("end_s")
+        duration_value = scene.get("duration_s")
+        values = (start_value, end_value, duration_value)
+        if any(
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(float(value))
+            for value in values
+        ):
+            errors.append(f"Scène {index} : horaires ou durée manquants/invalides.")
+        else:
+            start_number, end_number, duration_number = map(float, values)
+            if start_number < 0:
+                errors.append(f"Scène {index} : le début ne peut pas être négatif.")
+            if abs(start_number - cursor) > 0.001:
+                errors.append(f"Scène {index} : rupture ou chevauchement dans la timeline.")
+            if end_number <= start_number or duration_number <= 0:
+                errors.append(f"Scène {index} : durée non positive.")
+            if abs((end_number - start_number) - duration_number) > 0.001:
+                errors.append(f"Scène {index} : durée incohérente.")
+            cursor = end_number
+
+        raw_media = scene.get("media")
+        if not isinstance(raw_media, str) or not raw_media.strip():
+            errors.append(f"Scène {index} : chemin média manquant.")
+        else:
+            media = Path(raw_media)
+            windows_media = PureWindowsPath(raw_media)
+            if (
+                media.is_absolute()
+                or windows_media.is_absolute()
+                or bool(windows_media.drive)
+                or ".." in media.parts
+                or ".." in windows_media.parts
+            ):
+                errors.append(f"Scène {index} : chemin média non sûr.")
+            elif windows_media.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"}:
+                errors.append(f"Scène {index} : format d'image non pris en charge.")
+            else:
+                normalized_media = raw_media.replace("\\", "/").casefold()
+                if normalized_media in seen_media:
+                    errors.append(f"Scène {index} : le visuel est déjà utilisé dans une autre scène.")
+                seen_media.add(normalized_media)
 
     declared_duration = data.get("duration_s")
-    if not isinstance(declared_duration, (int, float)) or abs(float(declared_duration) - cursor) > 0.001:
+    if (
+        isinstance(declared_duration, bool)
+        or not isinstance(declared_duration, (int, float))
+        or not math.isfinite(float(declared_duration))
+        or abs(float(declared_duration) - cursor) > 0.001
+    ):
         errors.append("La durée totale déclarée ne correspond pas à la timeline.")
     if data.get("approval_required") is not True:
         errors.append("La validation humaine doit rester obligatoire.")
