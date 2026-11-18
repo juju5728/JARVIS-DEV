@@ -12,11 +12,17 @@
 - `preparer_avoir_fictif` renvoie uniquement un aperçu non enregistré, sans numéro et sans émission.
 - `jarvis_v49_pdf_demo.py` construit un PDF A4 **en mémoire** avec une palette bleu foncé/turquoise et la mention visible **« DÉMONSTRATION — NON ÉMISE — NE PAS ENVOYER »**. Le rendu ne crée pas de facture, ne modifie pas les paiements et n'envoie rien.
 
-## Limitation de sécurité connue — registre SQLite
+## Protection du registre SQLite
 
-Le code refuse un chemin symbolique et impose le nom `factures-demo-v49.sqlite3`, mais **il ne vérifie pas encore qu'un fichier ordinaire déjà présent à cet emplacement appartient à V49** : SQLite peut ouvrir ce fichier existant et le schéma peut être modifié par `CREATE TABLE IF NOT EXISTS`.
+Le registre porte désormais deux marqueurs : `PRAGMA application_id = 1247163449` (signature ASCII `JV49`) et `PRAGMA user_version = 49`.
 
-En attendant une correction testée (marqueur d'application et refus des bases préexistantes non reconnues), utiliser uniquement un **nouveau dossier temporaire dédié et vide** pour les essais. Ne jamais pointer V49 vers une base Business existante, V45–V48 ou une base contenant des données réelles. Cette limite doit être corrigée avant tout usage local autre qu'un test isolé.
+- La première création utilise `os.open(..., O_CREAT | O_EXCL)` : un fichier déjà présent n'est jamais traité comme un registre neuf.
+- Un fichier existant n'est accepté que si les deux marqueurs correspondent exactement à V49.
+- Une base SQLite étrangère, un fichier ordinaire non SQLite, un chemin symbolique ou un registre d'une autre version est refusé avant `_initialiser` ; aucun schéma n'y est ajouté.
+- Si un autre thread vient de créer le registre, le connecteur attend brièvement le marqueur V49. La création concurrente reste couverte par le test de numérotation parallèle.
+- Les tests vérifient la conservation octet par octet d'une base étrangère et d'un fichier non SQLite préexistants.
+
+Les anciens fichiers de test V49 créés avant l'ajout des marqueurs ne sont pas migrés automatiquement : ils sont refusés sans modification. Pour un nouvel essai, choisir un dossier temporaire dédié et vide. Ne jamais pointer V49 vers une base Business existante, V45–V48 ou une base contenant des données réelles.
 
 ## Tests présents et état réel de validation
 
@@ -33,9 +39,9 @@ Décompte statique des méthodes de test présentes sur cette branche (comptage 
 - V46 : 12
 - V47 : 9
 - V48 : 14
-- V49 métier : 14
+- V49 métier : 17
 - V49 PDF : 1
-- **Total : 70 méthodes**, dont 55 pour la régression V45–V48 et 15 nouvelles pour V49.
+- **Total : 73 méthodes**, dont 55 pour la régression V45–V48 et 18 nouvelles pour V49.
 
 `.github/workflows/v45.yml` prévoit cette commande sur Ubuntu et Windows, lors d'une pull request ou d'un lancement manuel. **Aucun résultat GitHub Actions ni statut de vérification n'est actuellement associé au HEAD V49 contrôlé le 17 novembre 2026**. Les tests sont donc présents, mais leur réussite sur ce HEAD n'est pas établie.
 
@@ -50,7 +56,7 @@ Le rapport historique `docs/V48-RESULTATS.md` mentionne 55 tests réussis avant 
 
 ## Prochaines étapes sûres
 
-1. Ajouter un marqueur d'appartenance au registre V49 et refuser explicitement tout fichier SQLite préexistant non reconnu ; tester la création initiale concurrente et la préservation octet par octet d'une base préexistante.
+1. Exécuter les nouveaux tests de marqueur, de refus des fichiers préexistants et de création concurrente sur Ubuntu et Windows ; contrôler les journaux CI.
 2. Compléter les tests PDF avec extraction du texte, totaux, mention de non-émission, longues lignes et multipage ; rapprocher le pied de page et les informations d'entreprise du modèle V48.
 3. Exécuter réellement `python -m unittest discover -s tests -v` sur Ubuntu et Windows avec les dépendances épinglées, puis examiner les journaux et corriger uniquement sur la branche V49.
 4. Après validation de la suite, intégrer une interface locale de consultation et de validation humaine, toujours sans émission ni envoi.

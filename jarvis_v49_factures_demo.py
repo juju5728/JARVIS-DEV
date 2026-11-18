@@ -6,9 +6,11 @@ Les devis V48 et les bases V45–V48 ne sont jamais modifiés.
 from datetime import datetime, timezone
 from contextlib import closing
 import json
+import os
 from pathlib import Path
 import re
 import sqlite3
+import time
 
 from jarvis_v48_pdf import prepare
 
@@ -34,6 +36,8 @@ CREATE TABLE IF NOT EXISTS paiements_demo (
 CREATE INDEX IF NOT EXISTS paiements_demo_numero ON paiements_demo(numero);
 """
 NUMERO = re.compile(r"DEMO-FAC-(20\d{2})-(\d{6})\Z")
+APPLICATION_ID = 1247163449  # Signature ASCII "JV49"
+DATABASE_VERSION = 49
 
 
 def _instant(instant):
@@ -48,16 +52,65 @@ def _connecter(chemin, *, creation=False):
     chemin = Path(chemin)
     if chemin.name != 'factures-demo-v49.sqlite3' or not chemin.parent.is_dir() or chemin.is_symlink():
         raise ValueError('Chemin de base de démonstration .sqlite3 dans un dossier existant, non symbolique requis.')
-    if not creation and not chemin.is_file():
+
+    # Création exclusive : SQLite ne doit jamais ouvrir un fichier préexistant
+    # comme s'il s'agissait d'un nouveau registre V49.
+    created = False
+    if creation:
+        flags = os.O_CREAT | os.O_EXCL | os.O_RDWR
+        if hasattr(os, 'O_BINARY'):
+            flags |= os.O_BINARY
+        try:
+            fd = os.open(str(chemin), flags, 0o600)
+        except FileExistsError:
+            if chemin.is_symlink() or not chemin.is_file():
+                raise ValueError('Registre V49 préexistant non régulier ou symbolique refusé.')
+        else:
+            os.close(fd)
+            created = True
+    elif not chemin.is_file():
         raise ValueError('Registre de factures fictives introuvable.')
-    connexion = sqlite3.connect(str(chemin), timeout=15)
+
+    connexion = None
     try:
+        connexion = sqlite3.connect(str(chemin), timeout=15)
         connexion.execute('PRAGMA foreign_keys=ON')
         connexion.execute('PRAGMA busy_timeout=15000')
+
+        if created:
+            # Marqueur SQLite propre à V49, posé uniquement sur le fichier
+            # que ce processus vient de créer avec O_EXCL.
+            connexion.execute(f'PRAGMA application_id={APPLICATION_ID}')
+            connexion.execute(f'PRAGMA user_version={DATABASE_VERSION}')
+            connexion.commit()
+        else:
+            # Un autre thread peut avoir créé le fichier juste avant nous.
+            # Attendre brièvement son marqueur, sans jamais initialiser un
+            # fichier existant non reconnu.
+            deadline = time.monotonic() + (3.0 if creation else 0.0)
+            while True:
+                try:
+                    application_id = connexion.execute('PRAGMA application_id').fetchone()[0]
+                    version = connexion.execute('PRAGMA user_version').fetchone()[0]
+                except sqlite3.DatabaseError as exc:
+                    raise ValueError('Fichier préexistant non reconnu comme registre SQLite V49.') from exc
+                if application_id == APPLICATION_ID and version == DATABASE_VERSION:
+                    break
+                if creation and application_id == 0 and version == 0 and time.monotonic() < deadline:
+                    time.sleep(0.01)
+                    continue
+                raise ValueError('Registre existant refusé : marqueur V49 absent ou invalide. Aucun fichier préexistant n’est initialisé.')
         return connexion
     except BaseException:
-        # Une erreur d'initialisation ne doit jamais laisser le fichier verrouillé.
-        connexion.close()
+        if connexion is not None:
+            connexion.close()
+        if created:
+            # Ne retirer que le fichier nouvellement créé par cet appel.
+            try:
+                if chemin.is_file() and not chemin.is_symlink():
+                    chemin.unlink()
+            except OSError:
+                pass
         raise
 
 

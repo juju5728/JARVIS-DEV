@@ -127,6 +127,32 @@ class FacturesV49Tests(unittest.TestCase):
             self.assertEqual(db.execute('SELECT count(*) FROM factures_demo').fetchone()[0], 1)
             self.assertEqual(db.execute('SELECT count(*) FROM numeros_demo').fetchone()[0], 1)
 
+    def test_base_sqlite_preexistante_refusee_sans_modification(self):
+        # Une base étrangère portant le nom attendu ne doit jamais être migrée.
+        with closing(sqlite3.connect(self.db)) as db:
+            with db:
+                db.execute('CREATE TABLE donnees_existantes (valeur TEXT NOT NULL)')
+                db.execute('INSERT INTO donnees_existantes VALUES (?)', ('A préserver',))
+        avant = self.db.read_bytes()
+        with self.assertRaisesRegex(ValueError, 'marqueur V49 absent'):
+            self.creer()
+        self.assertEqual(self.db.read_bytes(), avant)
+        with closing(sqlite3.connect(self.db)) as db:
+            self.assertEqual(db.execute('SELECT valeur FROM donnees_existantes').fetchone()[0], 'A préserver')
+
+    def test_fichier_non_sqlite_preexistant_refuse_sans_modification(self):
+        contenu = b'FICHIER EXISTANT A PRESERVER - PAS UNE BASE V49'
+        self.db.write_bytes(contenu)
+        with self.assertRaisesRegex(ValueError, 'SQLite V49'):
+            self.creer()
+        self.assertEqual(self.db.read_bytes(), contenu)
+
+    def test_marqueur_v49_pose_sur_registre_neuf(self):
+        self.creer()
+        with closing(sqlite3.connect(self.db)) as db:
+            self.assertEqual(db.execute('PRAGMA application_id').fetchone()[0], 1247163449)
+            self.assertEqual(db.execute('PRAGMA user_version').fetchone()[0], 49)
+
     def test_windows_fermeture_connexion_et_suppression_base(self):
         """Windows : un fichier SQLite fermé doit pouvoir être supprimé immédiatement."""
         numero = self.creer()
