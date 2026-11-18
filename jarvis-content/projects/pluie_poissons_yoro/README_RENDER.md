@@ -61,3 +61,14 @@ Le MP4 est exporté dans exports/pluie_poissons_yoro_final.mp4.
 - Les sous-titres sont incrustés et la piste audio est encodée en AAC.
 - Le script ne publie jamais la vidéo et ne modifie pas le statut d'approbation.
 - Les images doivent rester des illustrations clairement distinctes d'archives documentaires.
+
+
+## Tests automatisés
+
+Depuis la racine du dépôt, exécuter les tests de validation du moteur :
+
+```powershell
+py -m pytest tests/test_content_render_video.py -q
+```
+
+Ces tests couvrent notamment la continuité des six scènes, les chemins de médias, l'absence de visuels dupliqués, le chevauchement des sous-titres et l'obligation de validation humaine.
