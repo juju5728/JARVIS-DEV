@@ -20,13 +20,24 @@ Une annonce RSS n'est jamais une preuve de gratuité ni d'éligibilité. jarvis_
 
 Ce statut est une **déclaration humaine**, pas une garantie juridique. Le collecteur n'attribue jamais lui-même le statut confirmé. Les données existantes, y compris les annotations humaines, ne sont pas écrasées lors d'une nouvelle collecte. Depuis la correction V9, les anciennes fiches restent aussi conservées si leur URL historique n'est plus acceptée par le filtre actuel ; seules les nouvelles pistes sont filtrées. Une liste de fiches existantes corrompue provoque une erreur plutôt qu'une perte silencieuse.
 
-Le lecteur et le sauvegardeur V9 refusent désormais les liens symboliques pour le fichier de pistes et son dossier parent. Une collecte ne lit donc pas un fichier local arbitraire pointé par un lien, et une sauvegarde ne suit pas un dossier de destination symbolique.
+Le lecteur et le sauvegardeur V9 refusent les liens symboliques pour le fichier de pistes et son dossier parent. Une collecte ne lit donc pas un fichier local arbitraire pointé par un lien, et une sauvegarde ne suit pas un dossier de destination symbolique.
 
 ## Tests sans réseau
 
     python -m unittest discover -s tests_concours -v
 
-Les 15 tests couvrent les liens privés, les doublons RSS, les lots, les dates, les frais, les preuves, la conservation des fiches humaines, l'absence de nouveaux résultats, les fichiers existants corrompus, l'échec d'une sauvegarde atomique et le refus des liens symboliques. GitHub Actions exécute les tests sur Windows et Ubuntu.
+Les 15 tests couvrent les liens privés, les doublons RSS, les lots, les dates, les frais, les preuves, la conservation des fiches humaines, l'absence de nouveaux résultats, les fichiers existants corrompus, l'échec d'une sauvegarde atomique et le refus des liens symboliques.
+
+### Validation CI — 19 novembre 2026
+
+GitHub Actions 44435253180, commit testé a6d6233893d2ef3e7bbc7dee34291efc3d3f04ed :
+
+| Environnement | Commande | Résultat |
+| --- | --- | --- |
+| Ubuntu latest | python -m unittest discover -s tests_concours -v | **15 tests — OK — 0,019 s** |
+| Windows latest | python -m unittest discover -s tests_concours -v | **15 tests — OK — 0,084 s** |
+
+Les deux nouveaux tests de liens symboliques ont réussi sur les deux environnements. Les tests sont hors ligne et utilisent des flux XML fictifs ; aucun concours réel n'a été consulté ou validé.
 
 ## Suite envisagée
 
