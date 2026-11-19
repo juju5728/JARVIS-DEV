@@ -28,6 +28,7 @@ def make_project(root: Path, name: str = "demo") -> Path:
             "media": image,
         })
     (project / "assets" / "narration.mp3").write_bytes(b"audio")
+    (project / "render_video.py").write_text("# moteur de test", encoding="utf-8")
     (project / "narration.txt").write_text("Narration de test", encoding="utf-8")
     (project / "subtitles.srt").write_text(
         "1\n00:00:00,000 --> 00:00:02,000\nPremière phrase\n\n"
@@ -123,3 +124,16 @@ def test_boolean_timing_values_are_rejected(tmp_path):
     report = audit.audit_project(project)
     assert report["status"] == "BLOCKED"
     assert any("horaires/durée invalides" in error for error in report["errors"])
+
+
+def test_missing_renderer_blocks_project(tmp_path):
+    project = make_project(tmp_path)
+    (project / "render_video.py").unlink()
+    report = audit.audit_project(project)
+    assert report["status"] == "BLOCKED"
+    assert "render_video.py (moteur de rendu)" in report["missing"]
+
+
+def test_strict_mode_detects_empty_projects_directory(tmp_path, monkeypatch):
+    monkeypatch.setattr("sys.argv", ["audit_projects.py", "--strict", "--projects-dir", str(tmp_path)])
+    assert audit.main() == 1

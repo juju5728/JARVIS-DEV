@@ -19,6 +19,7 @@ py jarvis-content\audit_projects.py --strict
 - Six chemins d'images distincts, sûrs et présents.
 - Sous-titres SRT valides, ordonnés, sans chevauchement et dans la durée.
 - Texte de narration et fichier audio MP3 présents.
+- Moteur de rendu local ou moteur commun Yoro présent.
 - Présence d'un MP4 final non vide.
 
 ## Statuts
@@ -30,7 +31,7 @@ py jarvis-content\audit_projects.py --strict
 | READY_TO_RENDER | Les ressources et validations de structure sont présentes. |
 | EXPORTED | Un MP4 non vide existe ; le contrôle visuel et l'approbation humaine restent obligatoires. |
 
-Le script est volontairement en lecture seule : il ne génère pas les images, ne crée pas la narration, ne lance pas le rendu et ne publie jamais. L'option --strict renvoie un code de sortie non nul dès qu'un dossier reste en préparation ou bloqué.
+Le script est volontairement en lecture seule : il ne génère pas les images, ne crée pas la narration, ne lance pas le rendu et ne publie jamais. L'option --strict renvoie un code de sortie non nul dès qu'un dossier reste en préparation ou bloqué, ou si aucun projet n'est détecté.
 
 ## Tests
 

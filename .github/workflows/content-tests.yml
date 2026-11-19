@@ -6,6 +6,7 @@ on:
       - dev/content-v1-production-video
     paths:
       - "tests/**"
+      - "jarvis-content/audit_projects.py"
       - "jarvis-content/projects/**/render_video.py"
       - "jarvis-content/projects/**/timeline.json"
       - "jarvis-content/projects/**/subtitles.srt"
@@ -15,6 +16,7 @@ on:
       - dev/content-v1-production-video
     paths:
       - "tests/**"
+      - "jarvis-content/audit_projects.py"
       - "jarvis-content/projects/**/render_video.py"
       - "jarvis-content/projects/**/timeline.json"
       - "jarvis-content/projects/**/subtitles.srt"

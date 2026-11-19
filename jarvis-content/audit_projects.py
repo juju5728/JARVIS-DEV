@@ -167,6 +167,12 @@ def audit_project(project: Path) -> dict[str, Any] | None:
     audio = project / "assets" / "narration.mp3"
     if not audio.is_file():
         missing.append("assets/narration.mp3")
+    renderer_candidates = (
+        project / "render_video.py",
+        project.parent / "pluie_poissons_yoro" / "render_video.py",
+    )
+    if not any(candidate.is_file() for candidate in renderer_candidates):
+        missing.append("render_video.py (moteur de rendu)")
 
     output = project / "exports" / f"{project.name}_final.mp4"
     if output.is_file() and output.stat().st_size > 0 and not errors and not missing:
@@ -236,7 +242,7 @@ def main() -> int:
         if not reports:
             print("Aucun projet vidéo détecté.")
 
-    incomplete = any(item["status"] not in {"READY_TO_RENDER", "EXPORTED"} for item in reports)
+    incomplete = not reports or any(item["status"] not in {"READY_TO_RENDER", "EXPORTED"} for item in reports)
     return 1 if args.strict and incomplete else 0
 
 
