@@ -24,14 +24,14 @@ Le registre porte deux marqueurs : PRAGMA application_id = 1247163449 (signature
 
 Les anciens fichiers de test V49 créés avant l'ajout des marqueurs ne sont pas migrés automatiquement : ils sont refusés sans modification. Pour un nouvel essai, choisir un dossier temporaire dédié et vide. Ne jamais pointer V49 vers une base Business existante, V45–V48 ou une base contenant des données réelles.
 
-## Tests présents et état de validation
+## Tests présents
 
 Commande prévue dans un environnement isolé :
 
     python -m pip install -r requirements-v45-test.txt
     python tests/run_regression.py
 
-Décompte statique des méthodes de test présentes après l'ajout des contrôles PDF :
+Décompte statique des méthodes de test présentes :
 
 - V45 : 20
 - V46 : 12
@@ -43,16 +43,18 @@ Décompte statique des méthodes de test présentes après l'ajout des contrôle
 
 Les tests PDF utilisent pypdf pour extraire les informations et les montants, vérifier la mention de non-émission, contrôler la pagination et confirmer que le rendu ne modifie pas la fiche de facture. Le test multipage utilise 40 lignes fictives avec des désignations longues.
 
-### Dernière validation CI antérieure à l'extension PDF
+## Validation CI — 19 novembre 2026
 
-GitHub Actions 44214529340, commit eab5896535f8580240bf6bcff88f803b9aeed7ff :
+GitHub Actions 44434856805, commit testé 322f212663df6e3f6a3358be47f3b038379567cd :
 
 | Environnement | Commande | Résultat |
 | --- | --- | --- |
-| Ubuntu latest | python tests/run_regression.py | **73 tests — OK — 11,287 s** |
-| Windows latest | python tests/run_regression.py | **73 tests — OK — 22,826 s** |
+| Ubuntu latest | python tests/run_regression.py | **74 tests — OK — 9,079 s** |
+| Windows latest | python tests/run_regression.py | **74 tests — OK — 27,787 s** |
 
-Cette exécution valide les 55 tests V45–V48 et les 18 tests V49 présents sur le commit précédent. **Les deux nouveaux contrôles PDF de cette extension ne sont pas encore validés par CI ; attendre le résultat de la nouvelle exécution avant de les déclarer réussis.**
+Les deux jobs ont terminé avec la conclusion success. Cette exécution valide les 55 tests de régression V45–V48, les 17 tests métier V49 et les 2 tests PDF V49. Les tests PDF ont confirmé l'extraction des informations et montants, la pagination multipage, la présence du pied de page de non-émission sur chaque page et l'absence de modification de la fiche pendant le rendu.
+
+Cette validation CI ne remplace pas une inspection visuelle du PDF sur le PC Windows 11 de l'utilisateur.
 
 ## Limites fonctionnelles restantes
 
@@ -63,9 +65,8 @@ Cette exécution valide les 55 tests V45–V48 et les 18 tests V49 présents sur
 
 ## Prochaines étapes sûres
 
-1. Vérifier la nouvelle suite CI sur Ubuntu et Windows, notamment l'extraction de texte et le PDF multipage.
-2. Effectuer un essai visuel manuel sur le PC Windows 11 avec un nouveau dossier de données fictives et comparer le rendu avec V48.
-3. Après validation, intégrer une interface locale de consultation et de validation humaine, toujours sans émission ni envoi.
-4. Tester ensuite l'affichage et le parcours sur Windows 11 et iPhone.
+1. Effectuer un essai visuel manuel sur le PC Windows 11 avec un nouveau dossier de données fictives et comparer le rendu avec V48.
+2. Après validation, intégrer une interface locale de consultation et de validation humaine, toujours sans émission ni envoi.
+3. Tester ensuite l'affichage et le parcours sur Windows 11 et iPhone.
 
 **Règle de sécurité : aucune facture officielle, aucun envoi, aucun déploiement public, aucune fusion vers main, aucune migration des données V45–V48.**
