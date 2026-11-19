@@ -55,6 +55,9 @@ def lire_flux_public(url: str) -> bytes:
 
 
 def lire_pistes(path: Path) -> list[dict]:
+    # Ne jamais lire un fichier arbitraire pointé par un lien symbolique local.
+    if path.is_symlink():
+        raise ValueError("Fichier de pistes symbolique refusé ; aucune lecture ni fusion.")
     if not path.exists():
         return []
     obj = json.loads(path.read_text(encoding="utf-8"))
@@ -64,7 +67,12 @@ def lire_pistes(path: Path) -> list[dict]:
 
 
 def sauvegarder(path: Path, pistes: list[dict]) -> None:
+    # Le fichier cible et son dossier doivent rester dans l'arborescence locale attendue.
+    if path.is_symlink() or path.parent.is_symlink():
+        raise ValueError("Chemin de sauvegarde symbolique refusé.")
     path.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_symlink() or path.parent.is_symlink():
+        raise ValueError("Chemin de sauvegarde symbolique refusé.")
     fd, name = tempfile.mkstemp(prefix=".v9-", suffix=".tmp", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:

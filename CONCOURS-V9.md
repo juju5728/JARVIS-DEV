@@ -6,15 +6,13 @@
 
 Depuis le dossier du dépôt, avec Python 3.12 :
 
-```sh
-python jarvis_concours_v9.py --rechercher
-```
+    python jarvis_concours_v9.py --rechercher
 
-La commande lit au maximum trois flux RSS publics de Google Actualités (France, Europe, international), filtre les titres et enregistre uniquement des **pistes non vérifiées** dans `jarvis-concours-data/v9-pistes.json`. Le fichier est ignoré par Git. Les résultats peuvent être nuls, hors sujet ou inaccessibles. Aucune participation n'est envoyée, aucun compte n'est créé, aucune clé n'est utilisée. Sans `--rechercher`, le programme affiche l'aide sans accès réseau.
+La commande lit au maximum trois flux RSS publics de Google Actualités (France, Europe, international), filtre les titres et enregistre uniquement des **pistes non vérifiées** dans jarvis-concours-data/v9-pistes.json. Le fichier est ignoré par Git. Les résultats peuvent être nuls, hors sujet ou inaccessibles. Aucune participation n'est envoyée, aucun compte n'est créé, aucune clé n'est utilisée. Sans --rechercher, le programme affiche l'aide sans accès réseau.
 
 ## Conditions de vérification
 
-Une annonce RSS n'est jamais une preuve de gratuité ni d'éligibilité. `jarvis_concours_v9_core.statut_verification` renvoie :
+Une annonce RSS n'est jamais une preuve de gratuité ni d'éligibilité. jarvis_concours_v9_core.statut_verification renvoie :
 
 - **Exclu** si les résidents français sont exclus, si achat/frais sont requis ou si la date est dépassée ;
 - **À vérifier** si une condition est inconnue, si le règlement n'est pas indiqué, si la date ou la preuve humaine manque ;
@@ -22,13 +20,13 @@ Une annonce RSS n'est jamais une preuve de gratuité ni d'éligibilité. `jarvis
 
 Ce statut est une **déclaration humaine**, pas une garantie juridique. Le collecteur n'attribue jamais lui-même le statut confirmé. Les données existantes, y compris les annotations humaines, ne sont pas écrasées lors d'une nouvelle collecte. Depuis la correction V9, les anciennes fiches restent aussi conservées si leur URL historique n'est plus acceptée par le filtre actuel ; seules les nouvelles pistes sont filtrées. Une liste de fiches existantes corrompue provoque une erreur plutôt qu'une perte silencieuse.
 
+Le lecteur et le sauvegardeur V9 refusent désormais les liens symboliques pour le fichier de pistes et son dossier parent. Une collecte ne lit donc pas un fichier local arbitraire pointé par un lien, et une sauvegarde ne suit pas un dossier de destination symbolique.
+
 ## Tests sans réseau
 
-```sh
-python -m unittest discover -s tests_concours -v
-```
+    python -m unittest discover -s tests_concours -v
 
-Les 13 tests couvrent les liens privés, les doublons RSS, les lots, les dates, les frais, les preuves, la conservation des fiches humaines, l'absence de nouveaux résultats, les fichiers existants corrompus et l'échec d'une sauvegarde atomique. GitHub Actions exécute les tests sur Windows et Ubuntu.
+Les 15 tests couvrent les liens privés, les doublons RSS, les lots, les dates, les frais, les preuves, la conservation des fiches humaines, l'absence de nouveaux résultats, les fichiers existants corrompus, l'échec d'une sauvegarde atomique et le refus des liens symboliques. GitHub Actions exécute les tests sur Windows et Ubuntu.
 
 ## Suite envisagée
 

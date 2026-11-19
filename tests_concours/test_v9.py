@@ -152,6 +152,50 @@ class ConcoursV9Tests(unittest.TestCase):
             self.assertEqual(output.read_bytes(), before)
             self.assertEqual(list(output.parent.glob(".v9-*.tmp")), [])
 
+    def test_lire_pistes_refuse_un_lien_symbolique_sans_lire_la_cible(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            target = root / "donnees-privees.json"
+            target.write_text('[{"note":"ne pas importer"}]', encoding="utf-8")
+            link = root / "v9-pistes.json"
+            try:
+                link.symlink_to(target)
+            except (OSError, NotImplementedError):
+                self.skipTest("Liens symboliques indisponibles dans cet environnement")
+            before = target.read_bytes()
+            with self.assertRaisesRegex(ValueError, "symbolique"):
+                runner.lire_pistes(link)
+            with patch.object(runner, "OUTPUT", link), patch.object(
+                runner, "lire_flux_public", return_value=fixture()
+            ):
+                with self.assertRaisesRegex(ValueError, "symbolique"):
+                    runner.rechercher()
+            self.assertTrue(link.is_symlink())
+            self.assertEqual(target.read_bytes(), before)
+
+    def test_sauvegarder_refuse_un_lien_symbolique_et_son_dossier_parent(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            target = root / "cible.json"
+            target.write_text('{"a_preserver":true}', encoding="utf-8")
+            link = root / "v9-pistes.json"
+            linked_dir = root / "dossier-lie"
+            real_dir = root / "dossier-reel"
+            real_dir.mkdir()
+            try:
+                link.symlink_to(target)
+                linked_dir.symlink_to(real_dir, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Liens symboliques indisponibles dans cet environnement")
+            before = target.read_bytes()
+            with self.assertRaisesRegex(ValueError, "symbolique"):
+                runner.sauvegarder(link, [{"statut": "À vérifier"}])
+            with self.assertRaisesRegex(ValueError, "symbolique"):
+                runner.sauvegarder(linked_dir / "v9-pistes.json", [])
+            self.assertTrue(link.is_symlink())
+            self.assertEqual(target.read_bytes(), before)
+            self.assertFalse((real_dir / "v9-pistes.json").exists())
+
     def test_merge_does_not_overwrite_human_review(self):
         existing = [{"url": "https://organisateur.example/concours",
                      "statut": "Confirmé manuellement", "preuve": "Texte vérifié"}]
