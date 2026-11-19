@@ -44,13 +44,26 @@ Comparer régulièrement les vidéos selon :
 
 L'objectif est d'identifier les thèmes qui génèrent la meilleure rétention et d'orienter progressivement les prochains lots de production.
 
-
 ## Contrôle qualité automatisé
 
-- [x] Tests unitaires du moteur de rendu ajoutés dans `tests/test_content_render_video.py`.
+- [x] Tests unitaires du moteur de rendu ajoutés dans le dossier tests.
 - [x] Vérification des six scènes, de la continuité, des chemins médias, des doublons visuels et des chevauchements SRT.
 - [x] Validation des manifests et sous-titres réels de Yoro et Lake Hillier.
 - [x] Workflow GitHub Actions ajouté sur la branche contenu.
-- [x] **15 tests réussis le 18 novembre 2026** ; le workflow a été vérifié après le dernier changement.
+- [x] Tests du moteur validés sur GitHub le 18 novembre 2026.
+
+## Audit transversal des projets
+
+Un nouvel outil, **jarvis-content/audit_projects.py**, contrôle en une commande tous les projets : timeline, six visuels présents, sous-titres, narration, audio et export MP4. Il ne lance aucun rendu et ne publie rien.
+
+Guide d'utilisation : **jarvis-content/AUDIT_PRODUCTION.md**.
+
+Commandes Windows depuis la racine du dépôt :
+
+- py jarvis-content\audit_projects.py
+- py jarvis-content\audit_projects.py --json
+- py -m pytest tests/test_content_audit.py -q
+
+Statuts : PREPARATION, BLOCKED, READY_TO_RENDER et EXPORTED. Un MP4 exporté doit encore être vérifié visuellement et validé par Julien.
 
 Le contrôle automatisé valide les fichiers éditoriaux et le moteur, mais ne remplace pas le contrôle visuel du MP4 final. Les images, la narration audio et l'export restent à produire pour Yoro et Lake Hillier.
