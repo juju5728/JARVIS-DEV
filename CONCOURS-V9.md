@@ -10,6 +10,8 @@ Depuis le dossier du dépôt, avec Python 3.12 :
 
 La commande lit au maximum trois flux RSS publics de Google Actualités (France, Europe, international), filtre les titres et enregistre uniquement des **pistes non vérifiées** dans jarvis-concours-data/v9-pistes.json. Le fichier est ignoré par Git. Les résultats peuvent être nuls, hors sujet ou inaccessibles. Aucune participation n'est envoyée, aucun compte n'est créé, aucune clé n'est utilisée. Sans --rechercher, le programme affiche l'aide sans accès réseau.
 
+Si un flux RSS est mal formé, V9 consigne l'erreur de ce flux et poursuit les deux autres sources ; une réponse XML invalide ne bloque donc plus toute la collecte.
+
 ## Conditions de vérification
 
 Une annonce RSS n'est jamais une preuve de gratuité ni d'éligibilité. jarvis_concours_v9_core.statut_verification renvoie :
@@ -26,9 +28,9 @@ Le lecteur et le sauvegardeur V9 refusent les liens symboliques pour le fichier 
 
     python -m unittest discover -s tests_concours -v
 
-Les 15 tests couvrent les liens privés, les doublons RSS, les lots, les dates, les frais, les preuves, la conservation des fiches humaines, l'absence de nouveaux résultats, les fichiers existants corrompus, l'échec d'une sauvegarde atomique et le refus des liens symboliques.
+Les **16 tests** couvrent les liens privés, les doublons RSS, les lots, les dates, les frais, les preuves, la conservation des fiches humaines, l'absence de nouveaux résultats, les fichiers existants corrompus, l'échec d'une sauvegarde atomique, le refus des liens symboliques et la poursuite de collecte après un flux XML mal formé.
 
-### Validation CI — 19 novembre 2026
+### Validation CI antérieure — 19 novembre 2026
 
 GitHub Actions 44435253180, commit testé a6d6233893d2ef3e7bbc7dee34291efc3d3f04ed :
 
@@ -37,7 +39,16 @@ GitHub Actions 44435253180, commit testé a6d6233893d2ef3e7bbc7dee34291efc3d3f04
 | Ubuntu latest | python -m unittest discover -s tests_concours -v | **15 tests — OK — 0,019 s** |
 | Windows latest | python -m unittest discover -s tests_concours -v | **15 tests — OK — 0,084 s** |
 
-Les deux nouveaux tests de liens symboliques ont réussi sur les deux environnements. Les tests sont hors ligne et utilisent des flux XML fictifs ; aucun concours réel n'a été consulté ou validé.
+### Validation CI — 20 novembre 2026
+
+GitHub Actions 44652200927, commit testé 8bb6e951ad13888e8a4665e401006447b1d83b06 :
+
+| Environnement | Commande | Résultat |
+| --- | --- | --- |
+| Ubuntu latest | python -m unittest discover -s tests_concours -v | **16 tests — OK — 0,024 s** |
+| Windows latest | python -m unittest discover -s tests_concours -v | **16 tests — OK — 0,096 s** |
+
+Le nouveau test utilise trois réponses RSS simulées : la première est mal formée, la deuxième contient deux pistes fictives et la troisième est vide. Il vérifie que l'erreur est consignée et que les sources suivantes restent traitées. Les tests sont hors ligne et utilisent des flux XML fictifs ; aucun concours réel n'a été consulté ou validé.
 
 ## Suite envisagée
 
