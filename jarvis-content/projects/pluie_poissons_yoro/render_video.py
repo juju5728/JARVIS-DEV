@@ -194,6 +194,11 @@ def generate_voice(project: Path, audio_path: Path) -> None:
     ])
 
 
+def default_output_path(project: Path, explicit_output: Path | None = None) -> Path:
+    """Return a project-specific MP4 path unless the caller supplied one."""
+    return (explicit_output or project / "exports" / f"{project.name}_final.mp4").resolve()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", type=Path, default=Path(__file__).resolve().parent)
@@ -210,7 +215,7 @@ def main() -> int:
     timeline_path = project / "timeline.json"
     subtitles_path = project / "subtitles.srt"
     audio_path = (args.audio or project / "assets" / "narration.mp3").resolve()
-    output_path = (args.output or project / "exports" / "pluie_poissons_yoro_final.mp4").resolve()
+    output_path = default_output_path(project, args.output)
 
     if not timeline_path.is_file():
         print(f"ERREUR : timeline.json introuvable dans {project}", file=sys.stderr)
