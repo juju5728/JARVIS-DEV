@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import xml.etree.ElementTree as ET
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
@@ -91,7 +92,7 @@ def rechercher() -> tuple[int, list[str]]:
     for name, url in sources_rss():
         try:
             found.extend(extraire_pistes_rss(lire_flux_public(url), name))
-        except (OSError, ValueError, TimeoutError, ImportError) as exc:
+        except (OSError, ValueError, TimeoutError, ImportError, ET.ParseError) as exc:
             errors.append(f"{name} : {type(exc).__name__} (flux indisponible ou invalide)")
     if not found:
         return 0, errors

@@ -106,6 +106,19 @@ class ConcoursV9Tests(unittest.TestCase):
             self.assertEqual(stored[0]["statut"], "Confirmé manuellement")
             self.assertEqual(len(stored), 2)
 
+    def test_collector_continues_after_malformed_rss_feed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "v9-pistes.json"
+            feeds = [b"<rss><channel>", fixture(), b"<?xml version='1.0'?><rss><channel/></rss>"]
+            with patch.object(runner, "OUTPUT", output), patch.object(
+                runner, "lire_flux_public", side_effect=feeds
+            ):
+                count, errors = runner.rechercher()
+            self.assertEqual(count, 2)
+            self.assertEqual(len(errors), 1)
+            self.assertTrue(errors[0].startswith("France : ParseError"))
+            self.assertEqual(len(runner.lire_pistes(output)), 2)
+
     def test_collector_refuses_unapproved_feed(self):
         with self.assertRaises(ValueError):
             runner.lire_flux_public("https://localhost/feed.xml")
