@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import sqlite3
+from contextlib import closing
 import tempfile
 import threading
 import unittest
@@ -138,15 +139,16 @@ class V49MobileTests(unittest.TestCase):
         status, _, after = self.request("/api/invoice/" + number)
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(after), json.loads(before))
-        with sqlite3.connect(self.data_dir / mobile.DATABASE_NAME) as db:
+        with closing(sqlite3.connect(self.data_dir / mobile.DATABASE_NAME)) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM factures_demo").fetchone()[0], 1)
 
     def test_existing_foreign_registry_is_preserved(self):
         self.data_dir.mkdir()
         database = self.data_dir / mobile.DATABASE_NAME
-        with sqlite3.connect(database) as db:
-            db.execute("CREATE TABLE keep_me (value TEXT)")
-            db.execute("INSERT INTO keep_me VALUES ('preserve')")
+        with closing(sqlite3.connect(database)) as db:
+            with db:
+                db.execute("CREATE TABLE keep_me (value TEXT)")
+                db.execute("INSERT INTO keep_me VALUES ('preserve')")
         before = database.read_bytes()
         status, _, _ = self.request("/api/state")
         self.assertEqual(status, 400)

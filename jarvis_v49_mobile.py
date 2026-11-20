@@ -66,7 +66,7 @@ def _data_directory(data_dir, *, create=False):
     if folder.name != "v49-demo-ui":
         raise ValueError("Le registre doit rester dans un dossier dédié nommé v49-demo-ui.")
     for part in (folder, *folder.parents):
-        if part.exists() and part.is_symlink():
+        if part.is_symlink():
             raise ValueError("Les dossiers symboliques sont refusés pour le registre V49.")
     if create:
         folder.mkdir(parents=True, exist_ok=True)
