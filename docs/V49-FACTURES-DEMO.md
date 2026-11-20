@@ -12,6 +12,24 @@
 - preparer_avoir_fictif renvoie uniquement un aperçu non enregistré, sans numéro et sans émission.
 - jarvis_v49_pdf_demo.py construit un PDF A4 en mémoire dans la palette bleu foncé/turquoise de V48. Il reprend les informations entreprise/client, un emplacement de logo facultatif, les totaux, le statut fictif et un pied de page répété avec pagination et avertissement de non-émission sur chaque page. Le tableau répète son en-tête sur les pages suivantes. Le rendu ne crée pas de facture, ne modifie pas les paiements et n'envoie rien.
 
+## Interface locale V49 — première étape
+
+Le module jarvis_v49_mobile.py fournit une interface web locale de démonstration :
+
+- Le serveur refuse tout bind autre que 127.0.0.1, génère une clé aléatoire affichée dans la console et exige l'en-tête X-Jarvis-Key pour les API.
+- L'hôte HTTP est contrôlé ; les jetons dans l'URL, les ressources web externes et les routes d'envoi sont absents.
+- L'interface lit uniquement les trois exemples versionnés examples/v48/devis-brouillon.json, client-fictif.json et entreprise-fictive.json. Elle refuse un devis qui n'est pas un brouillon, une référence sans préfixe DEMO- ou des identités qui ne sont pas explicitement fictives.
+- Elle ne lit pas les brouillons V48 locaux, la base clients Business, les paramètres entreprise de l'utilisateur ni les données V45–V48.
+- Le registre de cette interface est isolé dans jarvis-business-data/v49-demo-ui/factures-demo-v49.sqlite3. Le dossier doit porter le nom v49-demo-ui ; un registre préexistant non marqué V49 est refusé sans modification.
+- Création de simulation, ajout d'un paiement fictif et aperçu d'avoir demandent chacun une confirmation humaine explicite. L'avoir reste un aperçu non enregistré.
+- Le PDF est rendu en mémoire et renvoyé uniquement au navigateur local. Aucun fichier PDF métier n'est créé par le serveur ; aucun e-mail, partage ou envoi n'est disponible.
+
+Démarrage depuis la racine du dépôt :
+
+    python jarvis_v49_mobile.py
+
+L'interface s'ouvre sur http://127.0.0.1:8773/. La clé temporaire est affichée dans la console. Arrêter avec Ctrl+C. Le serveur HTTP n'est pas chiffré et doit rester strictement local. L'accès depuis un iPhone ou un autre appareil n'est pas activé.
+
 ## Protection du registre SQLite
 
 Le registre porte deux marqueurs : PRAGMA application_id = 1247163449 (signature ASCII JV49) et PRAGMA user_version = 49.
@@ -21,6 +39,7 @@ Le registre porte deux marqueurs : PRAGMA application_id = 1247163449 (signature
 - Une base SQLite étrangère, un fichier ordinaire non SQLite, un chemin symbolique ou un registre d'une autre version est refusé avant _initialiser ; aucun schéma n'y est ajouté.
 - Si un autre thread vient de créer le registre, le connecteur attend brièvement le marqueur V49. La création concurrente reste couverte par le test de numérotation parallèle.
 - Les tests vérifient la conservation octet par octet d'une base étrangère et d'un fichier non SQLite préexistants.
+- L'interface détecte aussi les dossiers symboliques, y compris les liens cassés, avant de créer son registre dédié.
 
 Les anciens fichiers de test V49 créés avant l'ajout des marqueurs ne sont pas migrés automatiquement : ils sont refusés sans modification. Pour un nouvel essai, choisir un dossier temporaire dédié et vide. Ne jamais pointer V49 vers une base Business existante, V45–V48 ou une base contenant des données réelles.
 
@@ -31,7 +50,7 @@ Commande prévue dans un environnement isolé :
     python -m pip install -r requirements-v45-test.txt
     python tests/run_regression.py
 
-Décompte statique des méthodes de test présentes :
+Décompte des méthodes de test présentes :
 
 - V45 : 20
 - V46 : 12
@@ -39,34 +58,40 @@ Décompte statique des méthodes de test présentes :
 - V48 : 14
 - V49 métier : 17
 - V49 PDF : 2
-- **Total : 74 méthodes**, dont 55 pour la régression V45–V48 et 19 nouvelles pour V49.
+- V49 interface locale : 11
+- **Total : 85 méthodes**, dont 55 pour la régression V45–V48 et 30 nouvelles pour V49.
+
+Les 11 tests HTTP de l'interface couvrent l'authentification, la restriction Host, le refus du jeton en URL, les données fictives, l'absence de création de base lors d'une simple consultation, la confirmation humaine, la génération PDF en mémoire, les paiements et soldes, l'aperçu d'avoir non persistant, la préservation d'un registre étranger, le refus d'identités non fictives, le dossier dédié et l'absence de route d'envoi.
 
 Les tests PDF utilisent pypdf pour extraire les informations et les montants, vérifier la mention de non-émission, contrôler la pagination et confirmer que le rendu ne modifie pas la fiche de facture. Le test multipage utilise 40 lignes fictives avec des désignations longues.
 
-## Validation CI — 19 novembre 2026
+## Validation CI — 20 novembre 2026
 
-GitHub Actions 44434856805, commit testé 322f212663df6e3f6a3358be47f3b038379567cd :
+GitHub Actions 44651726926, commit testé 71d2598450636b26a677383840ee0093968b3611 :
 
 | Environnement | Commande | Résultat |
 | --- | --- | --- |
-| Ubuntu latest | python tests/run_regression.py | **74 tests — OK — 9,079 s** |
-| Windows latest | python tests/run_regression.py | **74 tests — OK — 27,787 s** |
+| Ubuntu latest | python tests/run_regression.py | **85 tests — OK — 13,113 s** |
+| Windows latest | python tests/run_regression.py | **85 tests — OK — 35,037 s** |
 
-Les deux jobs ont terminé avec la conclusion success. Cette exécution valide les 55 tests de régression V45–V48, les 17 tests métier V49 et les 2 tests PDF V49. Les tests PDF ont confirmé l'extraction des informations et montants, la pagination multipage, la présence du pied de page de non-émission sur chaque page et l'absence de modification de la fiche pendant le rendu.
+Les deux jobs ont terminé avec la conclusion success. Cette exécution valide les 55 tests de régression V45–V48, les 17 tests métier V49, les 2 tests PDF V49 et les 11 tests de l'interface locale.
 
-Cette validation CI ne remplace pas une inspection visuelle du PDF sur le PC Windows 11 de l'utilisateur.
+Une première exécution du nouveau lot (44651525746) avait réussi sur Ubuntu mais échoué au nettoyage Windows avec deux WinError 32 : deux tests conservaient une connexion SQLite ouverte. Les fixtures ont été corrigées avec une fermeture explicite via contextlib.closing ; la relance 44651726926 est verte sur Ubuntu et Windows.
+
+Cette validation CI ne remplace pas une inspection visuelle du PDF sur le PC Windows 11 de l'utilisateur, ni un essai manuel de l'interface dans son navigateur.
 
 ## Limites fonctionnelles restantes
 
-- Pas d'interface de facturation V49 intégrée à Brave ou à l'interface mobile, pas d'API V49 ni de parcours iPhone.
-- Le contrôle automatique du texte et de la pagination ne remplace pas une inspection visuelle du PDF sur Windows 11 et un lecteur PDF réel.
+- Pas d'accès aux vrais brouillons V48, pas de synchronisation avec la base clients, pas d'API V49 exposée au réseau.
+- Pas d'accès distant ni de parcours iPhone ; le serveur reste sur 127.0.0.1.
+- Le rendu PDF doit encore être inspecté visuellement sur le PC Windows 11.
 - Pas de contrôle de conformité à la réglementation française, pas d'émission officielle, pas d'envoi, pas de paiement réel et pas d'avoir effectif.
 - La numérotation est un identifiant de simulation uniquement, jamais une numérotation de factures officielles.
 
 ## Prochaines étapes sûres
 
-1. Effectuer un essai visuel manuel sur le PC Windows 11 avec un nouveau dossier de données fictives et comparer le rendu avec V48.
-2. Après validation, intégrer une interface locale de consultation et de validation humaine, toujours sans émission ni envoi.
-3. Tester ensuite l'affichage et le parcours sur Windows 11 et iPhone.
+1. Effectuer un essai visuel manuel du PDF et de l'interface sur le PC Windows 11 avec les seuls exemples fictifs.
+2. Après validation humaine, étudier une intégration locale de devis V48 avec filtrage explicite des données fictives, sans migration ni modification des anciennes bases.
+3. Tester le parcours mobile uniquement après décision sur un mode d'accès local sécurisé ; le serveur actuel ne rend pas l'interface accessible depuis l'iPhone.
 
 **Règle de sécurité : aucune facture officielle, aucun envoi, aucun déploiement public, aucune fusion vers main, aucune migration des données V45–V48.**
