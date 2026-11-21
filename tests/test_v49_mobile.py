@@ -1,6 +1,7 @@
 """Tests HTTP de l'interface V49 avec exemples fictifs et registre temporaire."""
 import hashlib
 import json
+import re
 from pathlib import Path
 import sqlite3
 from contextlib import closing
@@ -178,6 +179,33 @@ class V49MobileTests(unittest.TestCase):
             "/api/send", method="POST", payload={"email": "nobody@example.invalid"},
         )
         self.assertEqual(status, 404)
+
+
+    def test_page_uses_unique_csp_nonces_without_unsafe_inline(self):
+        nonces = []
+        for _ in range(2):
+            status, headers, body = self.request("/", auth=False)
+            self.assertEqual(status, 200)
+            policy = headers.get("Content-Security-Policy", "")
+            script = re.search(r"script-src 'nonce-([^']+)'", policy)
+            style = re.search(r"style-src 'nonce-([^']+)'", policy)
+            self.assertIsNotNone(script)
+            self.assertIsNotNone(style)
+            nonce = script.group(1)
+            self.assertEqual(style.group(1), nonce)
+            self.assertNotIn("unsafe-inline", policy)
+            self.assertIn("default-src 'none'", policy)
+            self.assertEqual(body.count(('nonce="' + nonce + '"').encode("ascii")), 2)
+            nonces.append(nonce)
+        self.assertNotEqual(nonces[0], nonces[1])
+
+        status, headers, _ = self.request("/api/state")
+        self.assertEqual(status, 200)
+        api_policy = headers.get("Content-Security-Policy", "")
+        self.assertEqual(
+            api_policy,
+            "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'",
+        )
 
     def test_data_directory_must_be_the_dedicated_ui_folder(self):
         wrong = Path(self.temp.name) / "business-data"

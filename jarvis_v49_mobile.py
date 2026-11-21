@@ -108,7 +108,7 @@ def _state(data_dir, sample_dir):
 HTML = r"""<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><title>JARVIS Business V49 — Démonstration</title>
-<style>
+<style nonce="__JARVIS_CSP_NONCE__">
 :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#e8faff;background:#071724}
 *{box-sizing:border-box}body{margin:0}main{max-width:760px;margin:auto;padding:18px 13px 50px}
 h1{color:#65e8cf;font-size:25px}h2{font-size:18px;color:#8debd9}
@@ -148,7 +148,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#071724;padding:12px;
 <label><input id="confirmCredit" type="checkbox"> Je demande un aperçu fictif à étudier manuellement.</label>
 <button id="creditButton" class="secondary">Préparer l'aperçu d'avoir</button><pre id="creditPreview" hidden></pre></div>
 </section></div>
-<script>
+<script nonce="__JARVIS_CSP_NONCE__">
 "use strict";
 let sessionKey="",selectedNumber="";
 const el=id=>document.getElementById(id);
@@ -241,7 +241,7 @@ def create_server(*, host=HOST, port=PORT, data_dir=DEFAULT_DATA_DIR, sample_dir
         def _authorized(self):
             return secrets.compare_digest(self.headers.get("X-Jarvis-Key", ""), key)
 
-        def _send(self, status, payload, content_type="application/json; charset=utf-8", extra=None):
+        def _send(self, status, payload, content_type="application/json; charset=utf-8", extra=None, csp_nonce=None):
             if isinstance(payload, bytes):
                 raw = payload
             elif content_type.startswith("application/json"):
@@ -255,7 +255,14 @@ def create_server(*, host=HOST, port=PORT, data_dir=DEFAULT_DATA_DIR, sample_dir
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("X-Frame-Options", "DENY")
-            self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+            if csp_nonce:
+                policy = ("default-src 'none'; script-src 'nonce-" + csp_nonce
+                          + "'; style-src 'nonce-" + csp_nonce
+                          + "'; connect-src 'self'; object-src 'none'; base-uri 'none'; "
+                            "frame-ancestors 'none'; form-action 'self'")
+            else:
+                policy = "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'"
+            self.send_header("Content-Security-Policy", policy)
             if extra:
                 for name, value in extra.items():
                     self.send_header(name, value)
@@ -289,7 +296,9 @@ def create_server(*, host=HOST, port=PORT, data_dir=DEFAULT_DATA_DIR, sample_dir
             if not self._host_allowed():
                 return self._send(403, {"error": "Hôte refusé."})
             if parsed.path == "/" and not parsed.query:
-                return self._send(200, HTML, "text/html; charset=utf-8")
+                nonce = secrets.token_urlsafe(18)
+                page = HTML.replace("__JARVIS_CSP_NONCE__", nonce)
+                return self._send(200, page, "text/html; charset=utf-8", csp_nonce=nonce)
             if not self._authorized():
                 return self._send(403, {"error": "Clé requise dans l'en-tête X-Jarvis-Key."})
             if parsed.query:
