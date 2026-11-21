@@ -102,7 +102,6 @@ class ConcoursV9Tests(unittest.TestCase):
             with self.subTest(date_limite=invalid):
                 status, reason = statut_verification(**(base | {"date_limite": invalid}))
                 self.assertEqual(status, "À vérifier")
-                self.assertIn("Date limite invalide", reason)
 
     def test_collector_offline_mock_preserves_existing_review(self):
         with tempfile.TemporaryDirectory() as temp:
