@@ -17,6 +17,7 @@
 Le module jarvis_v49_mobile.py fournit une interface web locale de démonstration :
 
 - Le serveur refuse tout bind autre que 127.0.0.1, génère une clé aléatoire affichée dans la console et exige l'en-tête X-Jarvis-Key pour les API.
+- Chaque page reçoit un nonce CSP aléatoire pour ses blocs `<script>` et `<style>` ; `unsafe-inline` est supprimé et les réponses API/PDF utilisent une politique `default-src 'none'`.
 - L'hôte HTTP est contrôlé ; les jetons dans l'URL, les ressources web externes et les routes d'envoi sont absents.
 - L'interface lit uniquement les trois exemples versionnés examples/v48/devis-brouillon.json, client-fictif.json et entreprise-fictive.json. Elle refuse un devis qui n'est pas un brouillon, une référence sans préfixe DEMO- ou des identités qui ne sont pas explicitement fictives.
 - Elle ne lit pas les brouillons V48 locaux, la base clients Business, les paramètres entreprise de l'utilisateur ni les données V45–V48.
@@ -58,10 +59,10 @@ Décompte des méthodes de test présentes :
 - V48 : 14
 - V49 métier : 17
 - V49 PDF : 2
-- V49 interface locale : 11
-- **Total : 85 méthodes**, dont 55 pour la régression V45–V48 et 30 nouvelles pour V49.
+- V49 interface locale : 12
+- **Total : 86 méthodes**, dont 55 pour la régression V45–V48 et 31 nouvelles pour V49.
 
-Les 11 tests HTTP de l'interface couvrent l'authentification, la restriction Host, le refus du jeton en URL, les données fictives, l'absence de création de base lors d'une simple consultation, la confirmation humaine, la génération PDF en mémoire, les paiements et soldes, l'aperçu d'avoir non persistant, la préservation d'un registre étranger, le refus d'identités non fictives, le dossier dédié et l'absence de route d'envoi.
+Les 12 tests HTTP de l'interface couvrent l'authentification, la restriction Host, le refus du jeton en URL, les données fictives, l'absence de création de base lors d'une simple consultation, la confirmation humaine, la génération PDF en mémoire, les paiements et soldes, l'aperçu d'avoir non persistant, la préservation d'un registre étranger, le refus d'identités non fictives, le dossier dédié, l'absence de route d'envoi et la CSP à nonce unique par page.
 
 Les tests PDF utilisent pypdf pour extraire les informations et les montants, vérifier la mention de non-émission, contrôler la pagination et confirmer que le rendu ne modifie pas la fiche de facture. Le test multipage utilise 40 lignes fictives avec des désignations longues.
 
@@ -79,6 +80,17 @@ Les deux jobs ont terminé avec la conclusion success. Cette exécution valide l
 Une première exécution du nouveau lot (44651525746) avait réussi sur Ubuntu mais échoué au nettoyage Windows avec deux WinError 32 : deux tests conservaient une connexion SQLite ouverte. Les fixtures ont été corrigées avec une fermeture explicite via contextlib.closing ; la relance 44651726926 est verte sur Ubuntu et Windows.
 
 Cette validation CI ne remplace pas une inspection visuelle du PDF sur le PC Windows 11 de l'utilisateur, ni un essai manuel de l'interface dans son navigateur.
+
+## Validation CI — 21 novembre 2026
+
+GitHub Actions **44850565419**, commit testé `a5de6a8c8574f0435fbb86f126ab6c780c3c90f7` :
+
+| Environnement | Commande | Résultat |
+| --- | --- | --- |
+| Ubuntu latest | python tests/run_regression.py | **86 tests — OK — 14,524 s** |
+| Windows latest | python tests/run_regression.py | **86 tests — OK — 35,260 s** |
+
+Le test ajouté vérifie deux pages consécutives : les nonces CSP sont aléatoires et distincts, les blocs script/style portent le nonce correspondant, aucune directive `unsafe-inline` n'est autorisée et les réponses API n'autorisent aucune ressource par défaut. Les 55 tests V45–V48 restent inclus dans cette exécution.
 
 ## Limites fonctionnelles restantes
 
