@@ -169,3 +169,23 @@ def test_project_without_timeline_stays_in_preparation(tmp_path: Path) -> None:
     assert report is not None
     assert report["status"] == "PREPARATION"
     assert report["missing"] == ["timeline.json"]
+
+def test_zero_byte_image_is_not_counted_as_present(tmp_path: Path) -> None:
+    project = build_project(tmp_path)
+    (project / "assets" / "images" / "scene_2.png").write_bytes(b"")
+
+    report = audit_project(project)
+    assert report is not None
+    assert report["status"] == "BLOCKED"
+    assert report["images_present"] == 5
+    assert "assets/images/scene_2.png (fichier vide)" in report["missing"]
+
+
+def test_zero_byte_audio_is_not_ready_to_render(tmp_path: Path) -> None:
+    project = build_project(tmp_path)
+    (project / "assets" / "narration.mp3").write_bytes(b"")
+
+    report = audit_project(project)
+    assert report is not None
+    assert report["status"] == "BLOCKED"
+    assert "assets/narration.mp3 (fichier vide)" in report["missing"]
