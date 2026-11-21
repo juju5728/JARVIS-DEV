@@ -33,7 +33,7 @@ def build_project(tmp_path: Path, name: str = "demo") -> Path:
         })
         subtitle_lines.extend([
             str(index),
-            f"00:00:{start:02d},000 --> 00:00:{end:02d},900",
+            f"00:00:{start:02d},000 --> 00:00:{start:02d},900",
             f"Scène {index}",
             "",
         ])
