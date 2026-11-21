@@ -89,6 +89,21 @@ class ConcoursV9Tests(unittest.TestCase):
                     verification_humaine=True, aujourd_hui=date(2026, 1, 1))
         self.assertEqual(statut_verification(**args)[0], "À vérifier")
 
+
+    def test_review_keeps_non_string_deadlines_unverified(self):
+        base = dict(
+            france_autorisee=True, gratuit=True, achat_obligatoire=False,
+            frais=False, reglement_url="https://organisateur.example/reglement",
+            date_limite="2026-12-01",
+            preuve="Règlement officiel contrôlé manuellement.",
+            verification_humaine=True, aujourd_hui=date(2026, 11, 21),
+        )
+        for invalid in (None, 123, [], {}):
+            with self.subTest(date_limite=invalid):
+                status, reason = statut_verification(**(base | {"date_limite": invalid}))
+                self.assertEqual(status, "À vérifier")
+                self.assertIn("Date limite invalide", reason)
+
     def test_collector_offline_mock_preserves_existing_review(self):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "v9-pistes.json"

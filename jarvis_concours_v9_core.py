@@ -124,9 +124,11 @@ def statut_verification(
     """
     now = aujourd_hui or date.today()
     if date_limite:
+        if not isinstance(date_limite, str):
+            return "À vérifier", "Date limite invalide : contrôle humain nécessaire."
         try:
             deadline = date.fromisoformat(date_limite)
-        except ValueError:
+        except (TypeError, ValueError):
             return "À vérifier", "Date limite invalide : contrôle humain nécessaire."
         if deadline < now:
             return "Exclu", "Date limite dépassée."
