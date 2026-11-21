@@ -139,8 +139,11 @@ def audit_project(project: Path) -> dict[str, Any] | None:
         if normalized in seen:
             errors.append(f"Scène {index} : visuel dupliqué.")
         seen.add(normalized)
-        if (project / media).is_file():
+        media_path = project / media
+        if media_path.is_file() and media_path.stat().st_size > 0:
             images_present += 1
+        elif media_path.is_file():
+            missing.append(f"{raw_media} (fichier vide)")
         else:
             missing.append(raw_media)
 
@@ -167,11 +170,13 @@ def audit_project(project: Path) -> dict[str, Any] | None:
     audio = project / "assets" / "narration.mp3"
     if not audio.is_file():
         missing.append("assets/narration.mp3")
+    elif audio.stat().st_size == 0:
+        missing.append("assets/narration.mp3 (fichier vide)")
     renderer_candidates = (
         project / "render_video.py",
         project.parent / "pluie_poissons_yoro" / "render_video.py",
     )
-    if not any(candidate.is_file() for candidate in renderer_candidates):
+    if not any(candidate.is_file() and candidate.stat().st_size > 0 for candidate in renderer_candidates):
         missing.append("render_video.py (moteur de rendu)")
 
     output = project / "exports" / f"{project.name}_final.mp4"
