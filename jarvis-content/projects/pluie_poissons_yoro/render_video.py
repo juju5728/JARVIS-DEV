@@ -194,6 +194,72 @@ def generate_voice(project: Path, audio_path: Path) -> None:
     ])
 
 
+def is_nonempty_file(path: Path) -> bool:
+    """Return True only for a readable regular file with at least one byte."""
+    try:
+        return path.is_file() and path.stat().st_size > 0
+    except OSError:
+        return False
+
+
+def validate_project_assets(
+    project: Path, scenes: list[dict[str, Any]], audio_path: Path
+) -> tuple[list[Path], list[str]]:
+    """Validate that every scene image and the narration audio exists and is non-empty.
+
+    Image paths must resolve inside the project directory, including when symlinks
+    are present. An explicitly supplied audio path may live outside the project.
+    """
+    errors: list[str] = []
+    image_paths: list[Path] = []
+    project_root = project.resolve()
+
+    if not isinstance(scenes, list):
+        scenes = []
+        errors.append("La liste des scènes est invalide.")
+
+    for index, scene in enumerate(scenes, 1):
+        if not isinstance(scene, dict):
+            continue
+        raw_media = scene.get("media")
+        if not isinstance(raw_media, str) or not raw_media.strip():
+            errors.append(f"Visuel scène {index} : chemin média absent.")
+            continue
+
+        media = Path(raw_media)
+        windows_media = PureWindowsPath(raw_media)
+        if (
+            media.is_absolute()
+            or windows_media.is_absolute()
+            or windows_media.drive
+            or ".." in media.parts
+            or ".." in windows_media.parts
+        ):
+            errors.append(f"Visuel scène {index} : chemin média non sûr.")
+            continue
+
+        image_path = (project_root / media).resolve()
+        try:
+            image_path.relative_to(project_root)
+        except ValueError:
+            errors.append(f"Visuel scène {index} : le chemin sort du dossier projet.")
+            continue
+
+        if not image_path.is_file():
+            errors.append(f"Visuel scène {index} manquant : {image_path}")
+        elif not is_nonempty_file(image_path):
+            errors.append(f"Visuel scène {index} vide : {image_path}")
+        else:
+            image_paths.append(image_path)
+
+    if not audio_path.is_file():
+        errors.append(f"Audio de narration manquant : {audio_path}")
+    elif not is_nonempty_file(audio_path):
+        errors.append(f"Audio de narration vide : {audio_path}")
+
+    return image_paths, errors
+
+
 def default_output_path(project: Path, explicit_output: Path | None = None) -> Path:
     """Return a project-specific MP4 path unless the caller supplied one."""
     return (explicit_output or project / "exports" / f"{project.name}_final.mp4").resolve()
@@ -226,23 +292,16 @@ def main() -> int:
     duration = float(data.get("duration_s", 0))
     errors.extend(validate_srt(subtitles_path, duration))
 
-    image_paths: list[Path] = []
-    for index, scene in enumerate(data.get("timeline", []), 1):
-        media = Path(str(scene.get("media", "")))
-        image_path = (project / media).resolve()
-        if not image_path.is_file():
-            errors.append(f"Visuel scène {index} manquant : {image_path}")
-        else:
-            image_paths.append(image_path)
-
-    if args.generate_voice and not audio_path.is_file():
+    if args.generate_voice and not is_nonempty_file(audio_path):
         try:
             generate_voice(project, audio_path)
         except (OSError, RuntimeError, subprocess.CalledProcessError) as exc:
             errors.append(f"Génération de la narration impossible : {exc}")
 
-    if not audio_path.is_file():
-        errors.append(f"Audio de narration manquant : {audio_path}")
+    image_paths, asset_errors = validate_project_assets(
+        project, data.get("timeline", []), audio_path
+    )
+    errors.extend(asset_errors)
 
     if errors:
         print("VÉRIFICATION : ÉCHEC")
