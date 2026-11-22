@@ -223,6 +223,29 @@ class ConcoursV9Tests(unittest.TestCase):
             self.assertEqual(target.read_bytes(), before)
             self.assertFalse((real_dir / "v9-pistes.json").exists())
 
+    def test_lire_et_sauvegarder_refusent_un_ancetre_symbolique(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            real_dir = root / "dossier-reel"
+            nested = real_dir / "sous-dossier"
+            nested.mkdir(parents=True)
+            existing = nested / "v9-pistes.json"
+            existing.write_text('[{"statut":"Confirmé manuellement"}]', encoding="utf-8")
+            alias = root / "dossier-alias"
+            try:
+                alias.symlink_to(real_dir, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Liens symboliques de dossier indisponibles dans cet environnement")
+            before = existing.read_bytes()
+            linked_existing = alias / "sous-dossier" / "v9-pistes.json"
+            with self.assertRaisesRegex(ValueError, "symbolique"):
+                runner.lire_pistes(linked_existing)
+            linked_new = alias / "nouveau" / "v9-pistes.json"
+            with self.assertRaisesRegex(ValueError, "symbolique"):
+                runner.sauvegarder(linked_new, [{"statut": "À vérifier"}])
+            self.assertEqual(existing.read_bytes(), before)
+            self.assertFalse((real_dir / "nouveau").exists())
+
     def test_merge_does_not_overwrite_human_review(self):
         existing = [{"url": "https://organisateur.example/concours",
                      "statut": "Confirmé manuellement", "preuve": "Texte vérifié"}]

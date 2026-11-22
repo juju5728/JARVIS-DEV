@@ -55,10 +55,18 @@ def lire_flux_public(url: str) -> bytes:
     return payload
 
 
+def _refuser_chemin_symbolique(path: Path) -> Path:
+    """Refuse les liens symboliques sur le fichier et tous ses ancêtres."""
+    path = Path(path)
+    for part in (path, *path.parents):
+        if part.is_symlink():
+            raise ValueError("Chemin contenant un fichier ou dossier symbolique refusé.")
+    return path
+
+
 def lire_pistes(path: Path) -> list[dict]:
-    # Ne jamais lire un fichier arbitraire pointé par un lien symbolique local.
-    if path.is_symlink():
-        raise ValueError("Fichier de pistes symbolique refusé ; aucune lecture ni fusion.")
+    # Ne jamais lire un fichier arbitraire redirigé par un parent symbolique.
+    path = _refuser_chemin_symbolique(path)
     if not path.exists():
         return []
     obj = json.loads(path.read_text(encoding="utf-8"))
@@ -68,12 +76,11 @@ def lire_pistes(path: Path) -> list[dict]:
 
 
 def sauvegarder(path: Path, pistes: list[dict]) -> None:
-    # Le fichier cible et son dossier doivent rester dans l'arborescence locale attendue.
-    if path.is_symlink() or path.parent.is_symlink():
-        raise ValueError("Chemin de sauvegarde symbolique refusé.")
+    # Vérifier toute la chaîne avant mkdir pour ne pas créer dans une cible redirigée.
+    path = _refuser_chemin_symbolique(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    if path.is_symlink() or path.parent.is_symlink():
-        raise ValueError("Chemin de sauvegarde symbolique refusé.")
+    # Recontrôler après création des dossiers afin de détecter un changement concurrent.
+    path = _refuser_chemin_symbolique(path)
     fd, name = tempfile.mkstemp(prefix=".v9-", suffix=".tmp", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
