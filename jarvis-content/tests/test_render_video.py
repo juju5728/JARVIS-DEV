@@ -9,7 +9,7 @@ RENDERER_DIR = (
 )
 sys.path.insert(0, str(RENDERER_DIR))
 
-from render_video import default_output_path, validate_project_assets  # noqa: E402
+from render_video import default_output_path, main, validate_project_assets  # noqa: E402
 
 
 def test_default_output_name_matches_project(tmp_path: Path) -> None:
@@ -38,7 +38,6 @@ def test_explicit_output_path_is_preserved(tmp_path: Path) -> None:
     custom = tmp_path / "exports" / "custom_cut.mp4"
 
     assert default_output_path(project, custom) == custom.resolve()
-
 
 
 def build_media_fixture(tmp_path: Path) -> tuple[Path, list[dict], Path]:
@@ -102,3 +101,16 @@ def test_missing_image_is_reported_before_ffmpeg(tmp_path: Path) -> None:
 
     assert len(image_paths) == 5
     assert any("Visuel scène 5 manquant" in error for error in errors)
+
+
+
+def test_invalid_timeline_json_returns_clean_error(tmp_path: Path, monkeypatch) -> None:
+    project = tmp_path / "broken_project"
+    project.mkdir()
+    (project / "timeline.json").write_text("{invalid-json", encoding="utf-8")
+    monkeypatch.setattr(
+        sys, "argv",
+        ["render_video.py", "--project", str(project), "--check-only"],
+    )
+
+    assert main() == 2
