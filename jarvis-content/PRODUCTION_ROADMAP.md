@@ -51,7 +51,10 @@ L'objectif est d'identifier les thèmes qui génèrent la meilleure rétention e
 - [x] Vérification des six scènes, de la continuité, des chemins médias, des doublons visuels et des chevauchements SRT.
 - [x] Validation des manifests et sous-titres réels de Yoro et Lake Hillier.
 - [x] Workflow GitHub Actions pour les tests et l'audit des projets.
-- [x] **25 tests Python réussis sur GitHub le 19 novembre 2026**.
+- [x] 23 tests Python définis pour l'audit, le moteur de rendu et le rendu batch.
+- [x] Contrôle du rendu : refus des images/audio vides, des chemins médias hors projet et des timelines JSON illisibles.
+- [x] Rendu batch multi-projets avec génération vocale optionnelle, mode vérification et aucun mécanisme de publication.
+- [ ] Résultat CI des derniers commits : non confirmé pendant cette session (aucun statut de contrôle n'a été renvoyé par GitHub).
 
 ## Audit transversal des projets
 L'outil **jarvis-content/audit_projects.py** contrôle tous les dossiers : timeline, six visuels présents, sous-titres, narration, audio, moteur de rendu et export MP4. Il ne lance aucun rendu et ne publie rien.
@@ -61,7 +64,8 @@ Guide : **jarvis-content/AUDIT_PRODUCTION.md**.
 Commandes Windows depuis la racine du dépôt :
 - py jarvis-content\audit_projects.py
 - py jarvis-content\audit_projects.py --json
-- py -m pytest tests/test_content_audit.py -q
+- py jarvis-content\\render_all_projects.py --generate-voice
+- py -m pytest -q jarvis-content/tests
 
 Statuts : PREPARATION, BLOCKED, READY_TO_RENDER et EXPORTED. Un MP4 exporté doit encore être contrôlé visuellement et validé par Julien.
 
