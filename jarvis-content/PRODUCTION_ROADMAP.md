@@ -64,7 +64,7 @@ Guide : **jarvis-content/AUDIT_PRODUCTION.md**.
 Commandes Windows depuis la racine du dépôt :
 - py jarvis-content\audit_projects.py
 - py jarvis-content\audit_projects.py --json
-- py jarvis-content\\render_all_projects.py --generate-voice
+- py jarvis-content\render_all_projects.py --generate-voice
 - py -m pytest -q jarvis-content/tests
 
 Statuts : PREPARATION, BLOCKED, READY_TO_RENDER et EXPORTED. Un MP4 exporté doit encore être contrôlé visuellement et validé par Julien.
