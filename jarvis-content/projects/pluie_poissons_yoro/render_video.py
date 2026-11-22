@@ -287,9 +287,22 @@ def main() -> int:
         print(f"ERREUR : timeline.json introuvable dans {project}", file=sys.stderr)
         return 2
 
-    data = json.loads(timeline_path.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(timeline_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        print(f"ERREUR : timeline.json illisible : {exc}", file=sys.stderr)
+        return 2
+
     errors = validate_timeline(data)
-    duration = float(data.get("duration_s", 0))
+    duration_value = data.get("duration_s", 0) if isinstance(data, dict) else 0
+    if (
+        isinstance(duration_value, bool)
+        or not isinstance(duration_value, (int, float))
+        or not math.isfinite(float(duration_value))
+    ):
+        duration = 0.0
+    else:
+        duration = float(duration_value)
     errors.extend(validate_srt(subtitles_path, duration))
 
     if args.generate_voice and not is_nonempty_file(audio_path):
@@ -298,9 +311,8 @@ def main() -> int:
         except (OSError, RuntimeError, subprocess.CalledProcessError) as exc:
             errors.append(f"Génération de la narration impossible : {exc}")
 
-    image_paths, asset_errors = validate_project_assets(
-        project, data.get("timeline", []), audio_path
-    )
+    scenes = data.get("timeline", []) if isinstance(data, dict) else []
+    image_paths, asset_errors = validate_project_assets(project, scenes, audio_path)
     errors.extend(asset_errors)
 
     if errors:
