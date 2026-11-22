@@ -9,7 +9,7 @@ RENDERER_DIR = (
 )
 sys.path.insert(0, str(RENDERER_DIR))
 
-from render_video import default_output_path  # noqa: E402
+from render_video import default_output_path, validate_project_assets  # noqa: E402
 
 
 def test_default_output_name_matches_project(tmp_path: Path) -> None:
@@ -38,3 +38,67 @@ def test_explicit_output_path_is_preserved(tmp_path: Path) -> None:
     custom = tmp_path / "exports" / "custom_cut.mp4"
 
     assert default_output_path(project, custom) == custom.resolve()
+
+
+
+def build_media_fixture(tmp_path: Path) -> tuple[Path, list[dict], Path]:
+    project = tmp_path / "media_project"
+    image_dir = project / "assets" / "images"
+    image_dir.mkdir(parents=True)
+    scenes = []
+    for index in range(1, 7):
+        filename = f"scene_{index}.png"
+        (image_dir / filename).write_bytes(b"image-bytes")
+        scenes.append({"media": f"assets/images/{filename}"})
+    audio = project / "assets" / "narration.mp3"
+    audio.write_bytes(b"audio-bytes")
+    return project, scenes, audio
+
+
+def test_non_empty_assets_pass_pre_render_validation(tmp_path: Path) -> None:
+    project, scenes, audio = build_media_fixture(tmp_path)
+
+    image_paths, errors = validate_project_assets(project, scenes, audio)
+
+    assert len(image_paths) == 6
+    assert errors == []
+
+
+def test_zero_byte_image_is_rejected_before_ffmpeg(tmp_path: Path) -> None:
+    project, scenes, audio = build_media_fixture(tmp_path)
+    (project / scenes[2]["media"]).write_bytes(b"")
+
+    image_paths, errors = validate_project_assets(project, scenes, audio)
+
+    assert len(image_paths) == 5
+    assert any("Visuel scène 3 vide" in error for error in errors)
+
+
+def test_zero_byte_audio_is_rejected_before_ffmpeg(tmp_path: Path) -> None:
+    project, scenes, audio = build_media_fixture(tmp_path)
+    audio.write_bytes(b"")
+
+    image_paths, errors = validate_project_assets(project, scenes, audio)
+
+    assert len(image_paths) == 6
+    assert any("Audio de narration vide" in error for error in errors)
+
+
+def test_parent_directory_image_path_is_rejected(tmp_path: Path) -> None:
+    project, scenes, audio = build_media_fixture(tmp_path)
+    scenes[0]["media"] = "../outside.png"
+
+    image_paths, errors = validate_project_assets(project, scenes, audio)
+
+    assert len(image_paths) == 5
+    assert any("chemin média non sûr" in error for error in errors)
+
+
+def test_missing_image_is_reported_before_ffmpeg(tmp_path: Path) -> None:
+    project, scenes, audio = build_media_fixture(tmp_path)
+    (project / scenes[4]["media"]).unlink()
+
+    image_paths, errors = validate_project_assets(project, scenes, audio)
+
+    assert len(image_paths) == 5
+    assert any("Visuel scène 5 manquant" in error for error in errors)
