@@ -29,14 +29,14 @@ def test_batch_command_forwards_voice_ffmpeg_and_check_options(tmp_path: Path) -
     command = build_command(
         renderer,
         project,
-        ffmpeg=r"C:\\tools\\ffmpeg.exe",
+        ffmpeg=r"C:\tools\ffmpeg.exe",
         generate_voice=True,
         check_only=True,
     )
 
     assert command[1] == str(renderer)
     assert command[command.index("--project") + 1] == str(project)
-    assert command[command.index("--ffmpeg") + 1] == r"C:\\tools\\ffmpeg.exe"
+    assert command[command.index("--ffmpeg") + 1] == r"C:\tools\ffmpeg.exe"
     assert "--generate-voice" in command
     assert "--check-only" in command
 
