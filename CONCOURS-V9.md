@@ -61,6 +61,17 @@ GitHub Actions **44850792996**, commit testé `97a57bbfe33e443ca1b9568bb428f7727
 
 Le nouveau cas couvre les échéances absentes ou mal typées (`None`, entier, liste et objet) : la piste reste « À vérifier » et aucune exception n'est propagée. La première tentative 44850738181 a échoué uniquement à cause d'une assertion de test trop stricte sur le message associé aux valeurs absentes ; l'assertion a été corrigée, puis les 17 tests ont réussi sur les deux systèmes.
 
+### Validation CI — 22 novembre 2026
+
+GitHub Actions **44973388152**, commit testé `644b3017eb9ec618f694485fa98ee9d0716af32e` :
+
+| Environnement | Commande | Résultat |
+| --- | --- | --- |
+| Ubuntu latest | python -m unittest discover -s tests_concours -v | **18 tests — OK — 0,015 s** |
+| Windows latest | python -m unittest discover -s tests_concours -v | **18 tests — OK — 0,094 s** |
+
+Le nouveau test confirme qu'une lecture et une sauvegarde à travers un ancêtre symbolique sont refusées ; le contenu cible reste inchangé et aucun nouveau dossier n'est créé dans la cible réelle. Les 18 tests sont hors ligne et utilisent des données XML/JSON fictives ; aucun concours réel n'a été consulté ou validé.
+
 ## Suite envisagée
 
 Intégration facultative dans l'interface Concours, revue manuelle du règlement, historisation de la date de contrôle et accès iPhone sécurisé **uniquement après validation**. Aucune automatisation de formulaire, CAPTCHA, paiement ou inscription n'est prévue.
