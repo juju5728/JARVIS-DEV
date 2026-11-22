@@ -64,13 +64,13 @@ py .\jarvis-content\audit_projects.py --json
 Depuis la racine du dépôt, pour générer les voix manquantes puis rendre chaque projet possédant une timeline :
 
 ```powershell
-py .\\jarvis-content\\render_all_projects.py --generate-voice
+py .\jarvis-content\render_all_projects.py --generate-voice
 ```
 
 Pour vérifier les projets et générer les voix sans encoder les MP4 :
 
 ```powershell
-py .\\jarvis-content\\render_all_projects.py --generate-voice --check-only
+py .\jarvis-content\render_all_projects.py --generate-voice --check-only
 ```
 
 Le traitement continue après l'échec d'un projet afin de produire un bilan de tout le lot. Ajoute `--stop-on-error` pour interrompre au premier échec. Le script ne publie jamais.
