@@ -22,13 +22,13 @@ Une annonce RSS n'est jamais une preuve de gratuité ni d'éligibilité. jarvis_
 
 Ce statut est une **déclaration humaine**, pas une garantie juridique. Une échéance absente ou fournie dans un type non texte reste « À vérifier » ; une valeur mal typée ne doit jamais provoquer une confirmation automatique ni interrompre le contrôle. Le collecteur n'attribue jamais lui-même le statut confirmé. Les données existantes, y compris les annotations humaines, ne sont pas écrasées lors d'une nouvelle collecte. Depuis la correction V9, les anciennes fiches restent aussi conservées si leur URL historique n'est plus acceptée par le filtre actuel ; seules les nouvelles pistes sont filtrées. Une liste de fiches existantes corrompue provoque une erreur plutôt qu'une perte silencieuse.
 
-Le lecteur et le sauvegardeur V9 refusent les liens symboliques pour le fichier de pistes et son dossier parent. Une collecte ne lit donc pas un fichier local arbitraire pointé par un lien, et une sauvegarde ne suit pas un dossier de destination symbolique.
+Le lecteur et le sauvegardeur V9 refusent les liens symboliques sur le fichier de pistes et sur tous les dossiers ancêtres, pas seulement le parent immédiat. La sauvegarde contrôle toute la chaîne avant et après la création des dossiers : une destination imbriquée sous un alias symbolique ne peut donc pas lire ou créer un fichier dans le répertoire réel ciblé.
 
 ## Tests sans réseau
 
     python -m unittest discover -s tests_concours -v
 
-Les **17 tests** couvrent les liens privés, les doublons RSS, les lots, les dates, les frais, les preuves, la conservation des fiches humaines, l'absence de nouveaux résultats, les fichiers existants corrompus, l'échec d'une sauvegarde atomique, le refus des liens symboliques et la poursuite de collecte après un flux XML mal formé.
+Les **18 tests** couvrent les liens privés, les doublons RSS, les lots, les dates, les frais, les preuves, la conservation des fiches humaines, l'absence de nouveaux résultats, les fichiers existants corrompus, l'échec d'une sauvegarde atomique, le refus des liens symboliques à tous les niveaux du chemin et la poursuite de collecte après un flux XML mal formé. Le test ajouté vérifie qu'une lecture via un ancêtre symbolique est refusée et qu'une sauvegarde imbriquée ne crée aucun dossier dans la cible réelle.
 
 ### Validation CI antérieure — 19 novembre 2026
 
