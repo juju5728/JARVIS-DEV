@@ -181,9 +181,39 @@ class FacturesV49Tests(unittest.TestCase):
             lien.symlink_to(cible)
         except (OSError, NotImplementedError):
             self.skipTest('Liens symboliques indisponibles dans cet environnement')
-        with self.assertRaisesRegex(ValueError, 'non symbolique'):
+        with self.assertRaisesRegex(ValueError, 'symbolique'):
             creer_depuis_devis(lien, devis(), ENTREPRISE, CLIENT, confirmation=True, instant=self.now)
         self.assertFalse(cible.exists())
+
+    def test_dossier_parent_symbolique_refuse(self):
+        numero = self.creer()
+        alias = Path(self.temp.name) / 'dossier-alias'
+        try:
+            alias.symlink_to(self.db.parent, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest('Liens symboliques de dossier indisponibles dans cet environnement')
+        linked_db = alias / self.db.name
+        before = self.db.read_bytes()
+        with self.assertRaisesRegex(ValueError, 'symbolique'):
+            fiche_facture(linked_db, numero)
+        with self.assertRaisesRegex(ValueError, 'symbolique'):
+            creer_depuis_devis(linked_db, devis(2), ENTREPRISE, CLIENT,
+                               confirmation=True, instant=self.now)
+        self.assertEqual(self.db.read_bytes(), before)
+
+    def test_donnees_non_explicitement_fictives_refusees(self):
+        cases = []
+        real_reference = devis()
+        real_reference['reference'] = 'DEV-2026-000001'
+        cases.append((real_reference, ENTREPRISE, CLIENT))
+        cases.append((devis(2), ENTREPRISE, {'nom': 'Client réel', 'adresse': 'Adresse', 'telephone': ''}))
+        cases.append((devis(3), {'raison_sociale': 'Atelier plomberie', 'adresse': ''}, CLIENT))
+        for source, company, customer in cases:
+            with self.subTest(reference=source['reference'], client=customer['nom'],
+                              entreprise=company['raison_sociale']), self.assertRaises(ValueError):
+                creer_depuis_devis(self.db, source, company, customer,
+                                   confirmation=True, instant=self.now)
+        self.assertFalse(self.db.exists())
 
     def test_chemin_base_separe_et_numero_invalide(self):
         with self.assertRaises(ValueError):

@@ -50,8 +50,13 @@ def _instant(instant):
 
 def _connecter(chemin, *, creation=False):
     chemin = Path(chemin)
-    if chemin.name != 'factures-demo-v49.sqlite3' or not chemin.parent.is_dir() or chemin.is_symlink():
-        raise ValueError('Chemin de base de démonstration .sqlite3 dans un dossier existant, non symbolique requis.')
+    if chemin.name != 'factures-demo-v49.sqlite3' or not chemin.parent.is_dir():
+        raise ValueError('Chemin de base de démonstration .sqlite3 dans un dossier existant requis.')
+    # Refuser un lien symbolique à n'importe quel niveau du chemin, pas seulement
+    # sur le fichier final : un parent redirigé pourrait exposer une base étrangère.
+    for parent in (chemin, *chemin.parents):
+        if parent.is_symlink():
+            raise ValueError('Les chemins contenant un fichier ou dossier symbolique sont refusés pour le registre V49.')
 
     # Création exclusive : SQLite ne doit jamais ouvrir un fichier préexistant
     # comme s'il s'agissait d'un nouveau registre V49.
@@ -128,6 +133,17 @@ def creer_depuis_devis(chemin, devis, entreprise, client, *, confirmation=False,
         raise ValueError('Référence du devis fictif requise.')
     if not re.fullmatch(r'[A-Za-z0-9_-]{3,100}', devis['reference']):
         raise ValueError('Référence du devis non conforme.')
+    if not devis['reference'].startswith('DEMO-'):
+        raise ValueError('Référence de devis explicitement fictive requise.')
+    if not isinstance(client, dict) or not isinstance(entreprise, dict):
+        raise ValueError('Identités fictives du client et de l’entreprise requises.')
+    client_name = client.get('nom')
+    company_name = entreprise.get('raison_sociale')
+    fictional_markers = ('fictif', 'fictive', 'démonstration', 'demonstration')
+    if not isinstance(client_name, str) or not any(marker in client_name.casefold() for marker in fictional_markers):
+        raise ValueError('Le client doit être explicitement identifié comme fictif.')
+    if not isinstance(company_name, str) or not any(marker in company_name.casefold() for marker in fictional_markers):
+        raise ValueError('L’entreprise doit être explicitement identifiée comme fictive.')
     # Recalcul et validation V48 ; ne pas croire les totaux stockés.
     snapshot = prepare(devis, entreprise, client)
     date = _instant(instant)
