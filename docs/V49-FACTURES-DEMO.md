@@ -4,7 +4,7 @@
 
 ## Périmètre actuellement présent dans le code
 
-- Le module jarvis_v49_factures_demo.py crée une copie de démonstration depuis un devis V48 au statut BROUILLON_NON_EMIS. La confirmation humaine explicite confirmation=True est obligatoire.
+- Le module jarvis_v49_factures_demo.py crée une copie de démonstration depuis un devis V48 au statut BROUILLON_NON_EMIS. La confirmation humaine explicite confirmation=True est obligatoire. La référence source doit commencer par DEMO- et les noms du client et de l'entreprise doivent comporter une mention explicite « fictif/fictive » ou « démonstration » ; les données réelles sont refusées avant toute ouverture du registre.
 - Le moteur jarvis_v48_pdf.prepare valide le devis et recalcule les montants ; les totaux éventuellement présents dans le JSON source ne sont pas utilisés comme référence.
 - Un instantané du devis, du client et de l'entreprise est conservé dans un registre SQLite distinct, attendu sous le nom factures-demo-v49.sqlite3.
 - La numérotation interne est fictive : DEMO-FAC-AAAA-000001. Une transaction BEGIN IMMEDIATE protège l'incrément concurrent ; un même devis ne peut pas être converti deux fois dans le registre.
@@ -37,9 +37,11 @@ Le registre porte deux marqueurs : PRAGMA application_id = 1247163449 (signature
 
 - La première création utilise os.open(..., O_CREAT | O_EXCL) : un fichier déjà présent n'est jamais traité comme un registre neuf.
 - Un fichier existant n'est accepté que si les deux marqueurs correspondent exactement à V49.
-- Une base SQLite étrangère, un fichier ordinaire non SQLite, un chemin symbolique ou un registre d'une autre version est refusé avant _initialiser ; aucun schéma n'y est ajouté.
+- Tout lien symbolique sur le fichier de base ou sur l'un de ses dossiers parents est refusé avant l'ouverture SQLite.
+- Une base SQLite étrangère, un fichier ordinaire non SQLite, un chemin contenant un lien symbolique ou un registre d'une autre version est refusé avant _initialiser ; aucun schéma n'y est ajouté.
 - Si un autre thread vient de créer le registre, le connecteur attend brièvement le marqueur V49. La création concurrente reste couverte par le test de numérotation parallèle.
-- Les tests vérifient la conservation octet par octet d'une base étrangère et d'un fichier non SQLite préexistants.
+- Les tests vérifient la conservation octet par octet d'une base étrangère et d'un fichier non SQLite préexistants, ainsi que le refus d'un dossier parent symbolique sans modification de la base cible.
+- Un test vérifie qu'une référence sans préfixe DEMO- ou des noms de client/entreprise sans marqueur fictif sont refusés avant la création du registre.
 - L'interface détecte aussi les dossiers symboliques, y compris les liens cassés, avant de créer son registre dédié.
 
 Les anciens fichiers de test V49 créés avant l'ajout des marqueurs ne sont pas migrés automatiquement : ils sont refusés sans modification. Pour un nouvel essai, choisir un dossier temporaire dédié et vide. Ne jamais pointer V49 vers une base Business existante, V45–V48 ou une base contenant des données réelles.
@@ -57,10 +59,10 @@ Décompte des méthodes de test présentes :
 - V46 : 12
 - V47 : 9
 - V48 : 14
-- V49 métier : 17
+- V49 métier : 19
 - V49 PDF : 2
 - V49 interface locale : 12
-- **Total : 86 méthodes**, dont 55 pour la régression V45–V48 et 31 nouvelles pour V49.
+- **Total : 88 méthodes**, dont 55 pour la régression V45–V48 et 33 nouvelles pour V49.
 
 Les 12 tests HTTP de l'interface couvrent l'authentification, la restriction Host, le refus du jeton en URL, les données fictives, l'absence de création de base lors d'une simple consultation, la confirmation humaine, la génération PDF en mémoire, les paiements et soldes, l'aperçu d'avoir non persistant, la préservation d'un registre étranger, le refus d'identités non fictives, le dossier dédié, l'absence de route d'envoi et la CSP à nonce unique par page.
 
@@ -91,6 +93,21 @@ GitHub Actions **44850565419**, commit testé `a5de6a8c8574f0435fbb86f126ab6c780
 | Windows latest | python tests/run_regression.py | **86 tests — OK — 35,260 s** |
 
 Le test ajouté vérifie deux pages consécutives : les nonces CSP sont aléatoires et distincts, les blocs script/style portent le nonce correspondant, aucune directive `unsafe-inline` n'est autorisée et les réponses API n'autorisent aucune ressource par défaut. Les 55 tests V45–V48 restent inclus dans cette exécution.
+
+## Validation CI — 22 novembre 2026
+
+GitHub Actions **44973235758**, commit testé `09b099b38f7d550f7050b8db57afae9b5848e0db` :
+
+| Environnement | Commande | Résultat |
+| --- | --- | --- |
+| Ubuntu latest | python tests/run_regression.py | **88 tests — OK — 14,621 s** |
+| Windows latest | python tests/run_regression.py | **88 tests — OK — 31,745 s** |
+
+Cette exécution comprend les 55 tests de régression V45–V48 et les 33 tests V49 (19 métier, 2 PDF, 12 interface). Les deux jobs ont terminé avec la conclusion `success`.
+
+Les deux nouveaux tests métier vérifient :
+- le refus d'un chemin dont un dossier parent est symbolique, en lecture comme en création, sans modifier la base réelle cible ;
+- le refus d'une référence source qui ne commence pas par DEMO- et d'identités client/entreprise sans marqueur fictif, avant toute création de registre.
 
 ## Limites fonctionnelles restantes
 
