@@ -18,6 +18,7 @@ Le module jarvis_v49_mobile.py fournit une interface web locale de démonstratio
 
 - Le serveur refuse tout bind autre que 127.0.0.1, génère une clé aléatoire affichée dans la console et exige l'en-tête X-Jarvis-Key pour les API.
 - Chaque page reçoit un nonce CSP aléatoire pour ses blocs `<script>` et `<style>` ; `unsafe-inline` est supprimé et les réponses API/PDF utilisent une politique `default-src 'none'`.
+- Toutes les réponses HTML, API et PDF ajoutent `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin` et une `Permissions-Policy` qui désactive caméra, microphone et géolocalisation.
 - L'hôte HTTP est contrôlé ; les jetons dans l'URL, les ressources web externes et les routes d'envoi sont absents.
 - L'interface lit uniquement les trois exemples versionnés examples/v48/devis-brouillon.json, client-fictif.json et entreprise-fictive.json. Elle refuse un devis qui n'est pas un brouillon, une référence sans préfixe DEMO- ou des identités qui ne sont pas explicitement fictives.
 - Elle ne lit pas les brouillons V48 locaux, la base clients Business, les paramètres entreprise de l'utilisateur ni les données V45–V48.
@@ -61,10 +62,10 @@ Décompte des méthodes de test présentes :
 - V48 : 14
 - V49 métier : 19
 - V49 PDF : 2
-- V49 interface locale : 12
-- **Total : 88 méthodes**, dont 55 pour la régression V45–V48 et 33 nouvelles pour V49.
+- V49 interface locale : 13
+- **Total : 89 méthodes**, dont 55 pour la régression V45–V48 et 34 nouvelles pour V49.
 
-Les 12 tests HTTP de l'interface couvrent l'authentification, la restriction Host, le refus du jeton en URL, les données fictives, l'absence de création de base lors d'une simple consultation, la confirmation humaine, la génération PDF en mémoire, les paiements et soldes, l'aperçu d'avoir non persistant, la préservation d'un registre étranger, le refus d'identités non fictives, le dossier dédié, l'absence de route d'envoi et la CSP à nonce unique par page.
+Les 13 tests HTTP de l'interface couvrent l'authentification, la restriction Host, le refus du jeton en URL, les données fictives, l'absence de création de base lors d'une simple consultation, la confirmation humaine, la génération PDF en mémoire, les paiements et soldes, l'aperçu d'avoir non persistant, la préservation d'un registre étranger, le refus d'identités non fictives, le dossier dédié, l'absence de route d'envoi la CSP à nonce unique par page et les en-têtes de sécurité navigateur sur les réponses HTML/API/PDF.
 
 Les tests PDF utilisent pypdf pour extraire les informations et les montants, vérifier la mention de non-émission, contrôler la pagination et confirmer que le rendu ne modifie pas la fiche de facture. Le test multipage utilise 40 lignes fictives avec des désignations longues.
 
@@ -108,6 +109,17 @@ Cette exécution comprend les 55 tests de régression V45–V48 et les 33 tests 
 Les deux nouveaux tests métier vérifient :
 - le refus d'un chemin dont un dossier parent est symbolique, en lecture comme en création, sans modifier la base réelle cible ;
 - le refus d'une référence source qui ne commence pas par DEMO- et d'identités client/entreprise sans marqueur fictif, avant toute création de registre.
+
+## Validation CI — 23 novembre 2026
+
+GitHub Actions **45094091297**, commit de tête testé `93a00795692bae50f19a898858efa9a09c620cce` :
+
+| Environnement | Commande | Résultat |
+| --- | --- | --- |
+| Ubuntu latest | python tests/run_regression.py | **89 tests — OK — 17,276 s** |
+| Windows latest | python tests/run_regression.py | **89 tests — OK — 37,830 s** |
+
+Les deux jobs ont terminé avec la conclusion `success`. Le nouveau test HTTP vérifie les en-têtes COOP/CORP/Permissions-Policy sur la page, l'API et le PDF, ainsi que le nom de fichier de téléchargement. Les 55 tests V45–V48 restent inclus et inchangés.
 
 ## Limites fonctionnelles restantes
 
