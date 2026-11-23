@@ -214,5 +214,31 @@ class V49MobileTests(unittest.TestCase):
         self.assertFalse(wrong.exists())
 
 
+    def test_security_headers_are_present_on_page_api_and_pdf(self):
+        expected = {
+            "Cross-Origin-Opener-Policy": "same-origin",
+            "Cross-Origin-Resource-Policy": "same-origin",
+            "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        }
+        status, headers, _ = self.request("/", auth=False)
+        self.assertEqual(status, 200)
+        for name, value in expected.items():
+            self.assertEqual(headers.get(name), value)
+
+        status, headers, _ = self.request("/api/state")
+        self.assertEqual(status, 200)
+        for name, value in expected.items():
+            self.assertEqual(headers.get(name), value)
+
+        number = self.create_invoice()
+        status, headers, body = self.request("/api/invoice/" + number + "/pdf")
+        self.assertEqual(status, 200)
+        self.assertTrue(body.startswith(b"%PDF"))
+        self.assertEqual(headers.get("Content-Disposition"),
+                         'attachment; filename="' + number + '-DEMONSTRATION-NON-EMISE.pdf"')
+        for name, value in expected.items():
+            self.assertEqual(headers.get(name), value)
+
+
 if __name__ == "__main__":
     unittest.main()
