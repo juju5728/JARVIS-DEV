@@ -255,6 +255,9 @@ def create_server(*, host=HOST, port=PORT, data_dir=DEFAULT_DATA_DIR, sample_dir
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+            self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+            self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
             if csp_nonce:
                 policy = ("default-src 'none'; script-src 'nonce-" + csp_nonce
                           + "'; style-src 'nonce-" + csp_nonce
