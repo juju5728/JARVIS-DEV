@@ -65,7 +65,7 @@ Décompte des méthodes de test présentes :
 - V49 interface locale : 13
 - **Total : 89 méthodes**, dont 55 pour la régression V45–V48 et 34 nouvelles pour V49.
 
-Les 13 tests HTTP de l'interface couvrent l'authentification, la restriction Host, le refus du jeton en URL, les données fictives, l'absence de création de base lors d'une simple consultation, la confirmation humaine, la génération PDF en mémoire, les paiements et soldes, l'aperçu d'avoir non persistant, la préservation d'un registre étranger, le refus d'identités non fictives, le dossier dédié, l'absence de route d'envoi la CSP à nonce unique par page et les en-têtes de sécurité navigateur sur les réponses HTML/API/PDF.
+Les 13 tests HTTP de l'interface couvrent l'authentification, la restriction Host, le refus du jeton en URL, les données fictives, l'absence de création de base lors d'une simple consultation, la confirmation humaine, la génération PDF en mémoire, les paiements et soldes, l'aperçu d'avoir non persistant, la préservation d'un registre étranger, le refus d'identités non fictives, le dossier dédié, l'absence de route d'envoi, la CSP à nonce unique par page et les en-têtes de sécurité navigateur sur les réponses HTML/API/PDF.
 
 Les tests PDF utilisent pypdf pour extraire les informations et les montants, vérifier la mention de non-émission, contrôler la pagination et confirmer que le rendu ne modifie pas la fiche de facture. Le test multipage utilise 40 lignes fictives avec des désignations longues.
 
@@ -112,12 +112,12 @@ Les deux nouveaux tests métier vérifient :
 
 ## Validation CI — 23 novembre 2026
 
-GitHub Actions **45094091297**, commit de tête testé `93a00795692bae50f19a898858efa9a09c620cce` :
+GitHub Actions **45094239132**, HEAD testé `36c20278f256cea2840e9a64cabc65e18b49b301` :
 
 | Environnement | Commande | Résultat |
 | --- | --- | --- |
-| Ubuntu latest | python tests/run_regression.py | **89 tests — OK — 17,276 s** |
-| Windows latest | python tests/run_regression.py | **89 tests — OK — 37,830 s** |
+| Ubuntu latest | python tests/run_regression.py | **89 tests — OK — 14,933 s** |
+| Windows latest | python tests/run_regression.py | **89 tests — OK — 29,911 s** |
 
 Les deux jobs ont terminé avec la conclusion `success`. Le nouveau test HTTP vérifie les en-têtes COOP/CORP/Permissions-Policy sur la page, l'API et le PDF, ainsi que le nom de fichier de téléchargement. Les 55 tests V45–V48 restent inclus et inchangés.
 
