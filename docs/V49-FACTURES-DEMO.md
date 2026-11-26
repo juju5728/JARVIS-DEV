@@ -60,12 +60,12 @@ Décompte des méthodes de test présentes :
 - V46 : 12
 - V47 : 9
 - V48 : 14
-- V49 métier : 19
+- V49 métier : 20
 - V49 PDF : 2
-- V49 interface locale : 13
-- **Total : 89 méthodes**, dont 55 pour la régression V45–V48 et 34 nouvelles pour V49.
+- V49 interface locale : 15
+- **Total : 92 méthodes**, dont 55 pour la régression V45–V48 et 37 nouvelles pour V49.
 
-Les 13 tests HTTP de l'interface couvrent l'authentification, la restriction Host, le refus du jeton en URL, les données fictives, l'absence de création de base lors d'une simple consultation, la confirmation humaine, la génération PDF en mémoire, les paiements et soldes, l'aperçu d'avoir non persistant, la préservation d'un registre étranger, le refus d'identités non fictives, le dossier dédié, l'absence de route d'envoi, la CSP à nonce unique par page et les en-têtes de sécurité navigateur sur les réponses HTML/API/PDF.
+Les 15 tests HTTP de l'interface couvrent l'authentification, la restriction Host, le refus du jeton en URL, les données fictives, l'absence de création de base lors d'une simple consultation, la confirmation humaine, la génération PDF en mémoire, les paiements et soldes, l'aperçu d'avoir non persistant, la préservation d'un registre étranger, le refus d'identités non fictives, le dossier dédié, l'absence de route d'envoi, la CSP à nonce unique par page, les en-têtes de sécurité HTML/API/PDF, le refus d'un ancêtre symbolique pour les exemples et le refus des segments de chemin '..'.
 
 Les tests PDF utilisent pypdf pour extraire les informations et les montants, vérifier la mention de non-émission, contrôler la pagination et confirmer que le rendu ne modifie pas la fiche de facture. Le test multipage utilise 40 lignes fictives avec des désignations longues.
 
@@ -136,3 +136,28 @@ Les deux jobs ont terminé avec la conclusion `success`. Le nouveau test HTTP v�
 3. Tester le parcours mobile uniquement après décision sur un mode d'accès local sécurisé ; le serveur actuel ne rend pas l'interface accessible depuis l'iPhone.
 
 **Règle de sécurité : aucune facture officielle, aucun envoi, aucun déploiement public, aucune fusion vers main, aucune migration des données V45–V48.**
+
+
+## Durcissement des chemins — 26 novembre 2026
+
+Le contrôle de chemins est maintenant centralisé dans `_chemin_sans_lien_symbolique` :
+
+- normalisation en chemin absolu avant contrôle ;
+- refus explicite des segments `..` ;
+- contrôle de chaque composant, du fichier jusqu'aux ancêtres ;
+- application au registre SQLite, au dossier de données de l'interface et aux exemples fictifs chargés par l'interface.
+
+Deux tests métier/interface vérifient le refus des segments parent sans création de dossier ou de registre. Un troisième test vérifie qu'un dossier d'exemples dont un ancêtre est un lien symbolique est refusé avant lecture. Tous les tests utilisent des répertoires temporaires et des exemples fictifs.
+
+## Validation CI — 26 novembre 2026
+
+GitHub Actions **45734796932**, commit code/tests `485731051bbbf1f1409041fd6cdd1044f3496526` :
+
+| Environnement | Commande | Résultat |
+| --- | --- | --- |
+| Ubuntu latest | python tests/run_regression.py | **92 tests — OK — 16,541 s** |
+| Windows latest | python tests/run_regression.py | **92 tests — OK — 36,627 s** |
+
+Les deux jobs ont terminé avec la conclusion `success`. Les 55 tests V45–V48 sont inclus et inchangés.
+
+Le workflow `.github/workflows/v45.yml` déclenche désormais aussi la régression lors d'un push sur `dev/business-v49-factures-professionnelles`, en plus des événements de pull request et du déclenchement manuel. Cela évite de dépendre uniquement de l'événement PR pour valider les prochains commits V49.
