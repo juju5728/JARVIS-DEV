@@ -48,15 +48,25 @@ def _instant(instant):
     return instant.astimezone(timezone.utc)
 
 
-def _connecter(chemin, *, creation=False):
+def _chemin_sans_lien_symbolique(chemin, message):
+    """Normalise un chemin local et refuse les segments '..' et tous ses liens."""
     chemin = Path(chemin)
-    if chemin.name != 'factures-demo-v49.sqlite3' or not chemin.parent.is_dir():
-        raise ValueError('Chemin de base de démonstration .sqlite3 dans un dossier existant requis.')
-    # Refuser un lien symbolique à n'importe quel niveau du chemin, pas seulement
-    # sur le fichier final : un parent redirigé pourrait exposer une base étrangère.
+    if '..' in chemin.parts:
+        raise ValueError(message + " Les segments '..' sont refusés.")
+    chemin = Path(os.path.abspath(os.fspath(chemin)))
     for parent in (chemin, *chemin.parents):
         if parent.is_symlink():
-            raise ValueError('Les chemins contenant un fichier ou dossier symbolique sont refusés pour le registre V49.')
+            raise ValueError(message)
+    return chemin
+
+
+def _connecter(chemin, *, creation=False):
+    chemin = _chemin_sans_lien_symbolique(
+        chemin,
+        'Les chemins contenant un fichier ou dossier symbolique sont refusés pour le registre V49.',
+    )
+    if chemin.name != 'factures-demo-v49.sqlite3' or not chemin.parent.is_dir():
+        raise ValueError('Chemin de base de démonstration .sqlite3 dans un dossier existant requis.')
 
     # Création exclusive : SQLite ne doit jamais ouvrir un fichier préexistant
     # comme s'il s'agissait d'un nouveau registre V49.
