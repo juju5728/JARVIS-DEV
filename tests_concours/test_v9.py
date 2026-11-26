@@ -246,6 +246,22 @@ class ConcoursV9Tests(unittest.TestCase):
             self.assertEqual(existing.read_bytes(), before)
             self.assertFalse((real_dir / "nouveau").exists())
 
+    def test_lire_et_sauvegarder_refusent_les_segments_parent(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            safe_dir = root / "safe"
+            safe_dir.mkdir()
+            target = safe_dir / "v9-pistes.json"
+            target.write_text('[{"statut":"À vérifier"}]', encoding="utf-8")
+            before = target.read_bytes()
+            unsafe = root / "absent" / ".." / "safe" / "v9-pistes.json"
+            with self.assertRaisesRegex(ValueError, r"segments '\.\.'"):
+                runner.lire_pistes(unsafe)
+            with self.assertRaisesRegex(ValueError, r"segments '\.\.'"):
+                runner.sauvegarder(unsafe, [{"statut": "À vérifier", "titre": "Nouvelle piste fictive"}])
+            self.assertEqual(target.read_bytes(), before)
+            self.assertFalse((root / "absent").exists())
+
     def test_merge_does_not_overwrite_human_review(self):
         existing = [{"url": "https://organisateur.example/concours",
                      "statut": "Confirmé manuellement", "preuve": "Texte vérifié"}]
