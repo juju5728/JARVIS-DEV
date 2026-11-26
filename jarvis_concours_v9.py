@@ -56,8 +56,11 @@ def lire_flux_public(url: str) -> bytes:
 
 
 def _refuser_chemin_symbolique(path: Path) -> Path:
-    """Refuse les liens symboliques sur le fichier et tous ses ancêtres."""
+    """Normalise un chemin et refuse '..' ainsi que les liens de tous ses ancêtres."""
     path = Path(path)
+    if '..' in path.parts:
+        raise ValueError("Les segments '..' sont refusés dans les chemins de pistes.")
+    path = Path(os.path.abspath(os.fspath(path)))
     for part in (path, *path.parents):
         if part.is_symlink():
             raise ValueError("Chemin contenant un fichier ou dossier symbolique refusé.")
