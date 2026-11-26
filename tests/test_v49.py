@@ -174,6 +174,16 @@ class FacturesV49Tests(unittest.TestCase):
         self.db.unlink()
         self.assertFalse(self.db.exists())
 
+    def test_chemin_avec_segment_parent_refuse_avant_creation(self):
+        unsafe = (Path(self.temp.name) / "absent" / ".." / "v49-demo-ui"
+                  / "factures-demo-v49.sqlite3")
+        with self.assertRaisesRegex(ValueError, r"segments '\.\.'"):
+            creer_depuis_devis(
+                unsafe, devis(4), ENTREPRISE, CLIENT,
+                confirmation=True, instant=self.now,
+            )
+        self.assertFalse(self.db.exists())
+
     def test_chemin_symbolique_refuse(self):
         cible = Path(self.temp.name) / 'cible.sqlite3'
         lien = Path(self.temp.name) / 'factures-demo-v49.sqlite3'
