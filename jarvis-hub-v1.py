@@ -140,9 +140,9 @@ class JarvisHub(QWidget):
             dialog.setIcon(QMessageBox.Information)
             dialog.setText("Business V49 est démarré.")
             dialog.setInformativeText(
-                "Adresse : " + url + "\\n\\n"
-                "Clé de session :\\n" + self.business_server.jarvis_token
-                + "\\n\\nCopie cette clé dans la page de déverrouillage."
+                "Adresse : " + url + "\n\n"
+                "Clé de session :\n" + self.business_server.jarvis_token
+                + "\n\nCopie cette clé dans la page de déverrouillage."
             )
             dialog.setStandardButtons(QMessageBox.Ok)
             dialog.setTextInteractionFlags(
