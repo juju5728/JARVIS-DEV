@@ -1,0 +1,24 @@
+name: JARVIS V49 regression
+
+on:
+  push:
+    branches:
+      - dev/hub-v1-central
+  pull_request:
+    branches:
+      - dev/hub-v1-central
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install V49 PDF dependencies
+        run: python -m pip install -r requirements-v49.txt
+      - name: Compile Hub and Business modules
+        run: python -m compileall -q jarvis-hub-v1.py jarvis_v45_core.py jarvis_v48_pdf.py jarvis_v49_factures_demo.py jarvis_v49_pdf_demo.py jarvis_v49_mobile.py
+      - name: Run V45-V49 regression tests
+        run: python -m unittest discover -s tests -v
