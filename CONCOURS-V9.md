@@ -28,7 +28,7 @@ Le lecteur et le sauvegardeur V9 refusent les liens symboliques sur le fichier d
 
     python -m unittest discover -s tests_concours -v
 
-Les **18 tests** couvrent les liens privés, les doublons RSS, les lots, les dates, les frais, les preuves, la conservation des fiches humaines, l'absence de nouveaux résultats, les fichiers existants corrompus, l'échec d'une sauvegarde atomique, le refus des liens symboliques à tous les niveaux du chemin et la poursuite de collecte après un flux XML mal formé. Le test ajouté vérifie qu'une lecture via un ancêtre symbolique est refusée et qu'une sauvegarde imbriquée ne crée aucun dossier dans la cible réelle.
+Les **19 tests** couvrent les liens privés, les doublons RSS, les lots, les dates, les frais, les preuves, la conservation des fiches humaines, l'absence de nouveaux résultats, les fichiers existants corrompus, l'échec d'une sauvegarde atomique, le refus des liens symboliques à tous les niveaux du chemin, des segments parent '..' et la poursuite de collecte après un flux XML mal formé. Le test ajouté vérifie qu'une lecture ou sauvegarde avec segment '..' est refusée sans modifier le fichier cible ni créer de dossier intermédiaire.
 
 ### Validation CI antérieure — 19 novembre 2026
 
@@ -75,3 +75,21 @@ Le nouveau test confirme qu'une lecture et une sauvegarde à travers un ancêtre
 ## Suite envisagée
 
 Intégration facultative dans l'interface Concours, revue manuelle du règlement, historisation de la date de contrôle et accès iPhone sécurisé **uniquement après validation**. Aucune automatisation de formulaire, CAPTCHA, paiement ou inscription n'est prévue.
+
+
+### Durcissement des chemins — 26 novembre 2026
+
+La fonction `_refuser_chemin_symbolique` normalise désormais les chemins en absolu, refuse explicitement les segments `..` avant toute lecture ou création, puis contrôle le fichier et tous ses ancêtres contre les liens symboliques. Le test utilise un fichier JSON fictif temporaire et vérifie que la lecture et la sauvegarde sont refusées sans changer les octets de la cible ni créer le dossier intermédiaire.
+
+Le workflow `.github/workflows/concours-v9.yml` déclenche également les tests hors ligne lors d'un push sur `dev/concours-v9-verification`, en plus des pull requests et du déclenchement manuel.
+
+### Validation CI — 26 novembre 2026
+
+GitHub Actions **45735151300**, commit code/tests `ed9b6f06ea71a76e73b3d56812ca3bc622a50204` :
+
+| Environnement | Commande | Résultat |
+| --- | --- | --- |
+| Ubuntu latest | python -m unittest discover -s tests_concours -v | **19 tests — OK — 0,022 s** |
+| Windows latest | python -m unittest discover -s tests_concours -v | **19 tests — OK — 0,088 s** |
+
+Les deux jobs ont terminé avec la conclusion `success`. Les tests sont hors ligne et utilisent uniquement des flux et pistes fictifs. Aucun concours réel n'a été vérifié, aucune inscription n'a été effectuée et la confirmation reste humaine.
