@@ -1,0 +1,11 @@
+{
+  "etat": "BROUILLON_NON_EMIS",
+  "document": "Devis brouillon",
+  "reference": "DEMO-V48-001",
+  "cree_le": "2026-11-01T12:00:00",
+  "taux_tva_simulation": "20",
+  "lignes": [
+    {"designation":"Fourniture et remplacement d’un mitigeur — prestation fictive","quantite":"1","unite":"unité","prix_ht_centimes":12345},
+    {"designation":"Main-d’œuvre plomberie — prestation fictive","quantite":"1,5","unite":"heure","prix_ht_centimes":4250}
+  ]
+}
