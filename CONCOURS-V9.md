@@ -85,11 +85,11 @@ Le workflow `.github/workflows/concours-v9.yml` déclenche également les tests 
 
 ### Validation CI — 26 novembre 2026
 
-GitHub Actions **45735151300**, commit code/tests `ed9b6f06ea71a76e73b3d56812ca3bc622a50204` :
+GitHub Actions **45735193301**, HEAD de branche `b538e853070403cc27c67c1d3626f4892d049665` (incluant le correctif code/tests `ed9b6f06ea71a76e73b3d56812ca3bc622a50204`) :
 
 | Environnement | Commande | Résultat |
 | --- | --- | --- |
-| Ubuntu latest | python -m unittest discover -s tests_concours -v | **19 tests — OK — 0,022 s** |
-| Windows latest | python -m unittest discover -s tests_concours -v | **19 tests — OK — 0,088 s** |
+| Ubuntu latest | python -m unittest discover -s tests_concours -v | **19 tests — OK — 0,023 s** |
+| Windows latest | python -m unittest discover -s tests_concours -v | **19 tests — OK — 0,090 s** |
 
-Les deux jobs ont terminé avec la conclusion `success`. Les tests sont hors ligne et utilisent uniquement des flux et pistes fictifs. Aucun concours réel n'a été vérifié, aucune inscription n'a été effectuée et la confirmation reste humaine.
+Les deux jobs ont terminé avec la conclusion `success`. Cette exécution a aussi confirmé le nouveau déclenchement sur push. Les tests sont hors ligne et utilisent uniquement des flux et pistes fictifs. Aucun concours réel n'a été vérifié, aucune inscription n'a été effectuée et la confirmation reste humaine.
