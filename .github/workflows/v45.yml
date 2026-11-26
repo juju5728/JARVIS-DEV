@@ -1,5 +1,8 @@
 name: V45 fictitious regression tests
 on:
+  push:
+    branches:
+      - dev/business-v49-factures-professionnelles
   pull_request:
   workflow_dispatch:
 permissions:
