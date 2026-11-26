@@ -1,5 +1,13 @@
 name: Concours V9 offline tests
 on:
+  push:
+    branches:
+      - dev/concours-v9-verification
+    paths:
+      - "jarvis_concours_v9.py"
+      - "jarvis_concours_v9_core.py"
+      - "tests_concours/**"
+      - ".github/workflows/concours-v9.yml"
   pull_request:
     paths:
       - "jarvis_concours_v9.py"
