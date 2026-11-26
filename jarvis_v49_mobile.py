@@ -11,6 +11,7 @@ from jarvis_v48_pdf import prepare
 from jarvis_v49_factures_demo import (
     creer_depuis_devis, enregistrer_paiement_fictif, fiche_facture,
     historique_factures_fictives, preparer_avoir_fictif,
+    _chemin_sans_lien_symbolique,
 )
 from jarvis_v49_pdf_demo import render_pdf_facture_fictive
 
@@ -23,13 +24,13 @@ INVOICE_PATTERN = re.compile(r"DEMO-FAC-20\d{2}-\d{6}\Z")
 
 
 def _read_example(folder, filename):
-    folder = Path(folder)
-    if folder.is_symlink() or not folder.is_dir():
+    message = "Les chemins des exemples fictifs contenant un lien symbolique sont refusés."
+    folder = _chemin_sans_lien_symbolique(folder, message)
+    if not folder.is_dir():
         raise ValueError("Dossier d'exemples fictifs absent ou symbolique.")
     for name in ("devis-brouillon.json", "client-fictif.json", "entreprise-fictive.json"):
-        if (folder / name).is_symlink():
-            raise ValueError("Un exemple fictif symbolique est refusé.")
-    path = folder / filename
+        _chemin_sans_lien_symbolique(folder / name, message)
+    path = _chemin_sans_lien_symbolique(folder / filename, message)
     if not path.is_file():
         raise ValueError("Exemple fictif manquant : " + filename)
     try:
@@ -62,20 +63,18 @@ def charger_exemples_fictifs(folder=EXAMPLES):
 
 def _data_directory(data_dir, *, create=False):
     """Accepte exclusivement le répertoire applicatif dédié v49-demo-ui."""
-    folder = Path(data_dir)
+    folder = _chemin_sans_lien_symbolique(
+        data_dir, "Les dossiers symboliques sont refusés pour le registre V49."
+    )
     if folder.name != "v49-demo-ui":
         raise ValueError("Le registre doit rester dans un dossier dédié nommé v49-demo-ui.")
-    for part in (folder, *folder.parents):
-        if part.is_symlink():
-            raise ValueError("Les dossiers symboliques sont refusés pour le registre V49.")
     if create:
         folder.mkdir(parents=True, exist_ok=True)
     if folder.exists() and not folder.is_dir():
         raise ValueError("Le dossier dédié V49 n'est pas un répertoire.")
-    database = folder / DATABASE_NAME
-    if database.is_symlink():
-        raise ValueError("Un registre symbolique est refusé.")
-    return database
+    return _chemin_sans_lien_symbolique(
+        folder / DATABASE_NAME, "Un registre symbolique est refusé."
+    )
 
 
 def _state(data_dir, sample_dir):
