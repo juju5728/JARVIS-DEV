@@ -207,6 +207,28 @@ class V49MobileTests(unittest.TestCase):
             "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'",
         )
 
+    def test_example_loader_rejects_symlinked_ancestor(self):
+        with tempfile.TemporaryDirectory(prefix="jarvis-v49-sample-link-") as folder:
+            root = Path(folder)
+            real = root / "real"
+            sample = real / "examples"
+            sample.mkdir(parents=True)
+            for name in ("devis-brouillon.json", "client-fictif.json", "entreprise-fictive.json"):
+                (sample / name).write_bytes((mobile.EXAMPLES / name).read_bytes())
+            alias = root / "alias"
+            try:
+                alias.symlink_to(real, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Liens symboliques de dossier indisponibles dans cet environnement")
+            with self.assertRaisesRegex(ValueError, "lien symbolique"):
+                mobile.charger_exemples_fictifs(alias / "examples")
+
+    def test_data_directory_rejects_parent_segments(self):
+        unsafe = Path(self.temp.name) / "absent" / ".." / "v49-demo-ui"
+        with self.assertRaisesRegex(ValueError, r"segments '\.\.'"):
+            mobile._data_directory(unsafe, create=True)
+        self.assertFalse((Path(self.temp.name) / "v49-demo-ui").exists())
+
     def test_data_directory_must_be_the_dedicated_ui_folder(self):
         wrong = Path(self.temp.name) / "business-data"
         with self.assertRaisesRegex(ValueError, "v49-demo-ui"):
