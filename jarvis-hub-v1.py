@@ -1,5 +1,7 @@
 import sys
 import subprocess
+import threading
+import webbrowser
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -20,6 +22,8 @@ DOSSIER = Path(__file__).resolve().parent
 class JarvisHub(QWidget):
     def __init__(self):
         super().__init__()
+        self.business_server = None
+        self.business_thread = None
 
         self.setWindowTitle("J.A.R.V.I.S HUB - Centre de controle")
         self.resize(950, 500)
@@ -114,20 +118,50 @@ class JarvisHub(QWidget):
         self.setLayout(layout)
 
     def ouvrir_business(self):
-        fichier = DOSSIER / "jarvis-business-v48-mobile.py"
+        try:
+            if self.business_server is None:
+                from jarvis_v49_mobile import create_server
 
-        if fichier.exists():
-            subprocess.Popen(
-                [sys.executable, str(fichier)],
-                cwd=str(DOSSIER)
+                # Port attribué par Windows : évite les conflits avec les anciennes sessions.
+                self.business_server = create_server(port=0)
+                self.business_thread = threading.Thread(
+                    target=self.business_server.serve_forever,
+                    name="JARVIS-Business-V49",
+                    daemon=True,
+                )
+                self.business_thread.start()
+
+            url = "http://127.0.0.1:" + str(self.business_server.server_port) + "/"
+            webbrowser.open(url)
+            self.statut.setText("BUSINESS V49 - Démonstration locale active")
+
+            dialog = QMessageBox(self)
+            dialog.setWindowTitle("JARVIS Business V49")
+            dialog.setIcon(QMessageBox.Information)
+            dialog.setText("Business V49 est démarré.")
+            dialog.setInformativeText(
+                "Adresse : " + url + "\\n\\n"
+                "Clé de session :\\n" + self.business_server.jarvis_token
+                + "\\n\\nCopie cette clé dans la page de déverrouillage."
             )
-            self.statut.setText("BUSINESS - Module lance")
-        else:
-            QMessageBox.warning(
+            dialog.setStandardButtons(QMessageBox.Ok)
+            dialog.setTextInteractionFlags(
+                Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard
+            )
+            dialog.exec()
+        except Exception as exc:
+            QMessageBox.critical(
                 self,
                 "JARVIS Business",
-                "Le fichier du module Business est introuvable."
+                "Impossible de démarrer Business V49 : " + str(exc),
             )
+
+    def closeEvent(self, event):
+        if self.business_server is not None:
+            self.business_server.shutdown()
+            self.business_server.server_close()
+            self.business_server = None
+        event.accept()
 
     def ouvrir_content(self):
         dossier_content = DOSSIER / "jarvis-content" / "projects"
