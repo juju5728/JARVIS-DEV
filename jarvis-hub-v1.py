@@ -136,12 +136,16 @@ class JarvisHub(QWidget):
         voice_actions = QHBoxLayout()
         self.save_voice_button = QPushButton("ENREGISTRER LA VOIX")
         self.test_voice_button = QPushButton("ÉCOUTER UN ESSAI")
+        self.install_voice_button = QPushButton("INSTALLER LE MOTEUR VOCAL")
         self.save_voice_button.setStyleSheet("padding: 10px; font-size: 13px;")
         self.test_voice_button.setStyleSheet("padding: 10px; font-size: 13px;")
+        self.install_voice_button.setStyleSheet("padding: 10px; font-size: 13px;")
         self.save_voice_button.clicked.connect(self.enregistrer_voix)
         self.test_voice_button.clicked.connect(self.tester_voix)
+        self.install_voice_button.clicked.connect(self.installer_moteur_vocal)
         voice_actions.addWidget(self.save_voice_button)
         voice_actions.addWidget(self.test_voice_button)
+        voice_actions.addWidget(self.install_voice_button)
         voice_form.addRow(voice_actions)
         layout.addWidget(voice_box)
         self.charger_voix()
@@ -193,6 +197,28 @@ class JarvisHub(QWidget):
             )
         except OSError as exc:
             QMessageBox.critical(self, "Configuration vocale", str(exc))
+
+
+    def installer_moteur_vocal(self):
+        requirements = DOSSIER / "requirements-voice.txt"
+        if not requirements.exists():
+            QMessageBox.warning(
+                self, "Installation vocale",
+                "Le fichier requirements-voice.txt est absent du dossier JARVIS."
+            )
+            return
+        try:
+            flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
+            subprocess.Popen(
+                [sys.executable, "-m", "pip", "install", "-r", str(requirements)],
+                cwd=str(DOSSIER),
+                creationflags=flags,
+            )
+            self.statut.setText(
+                "INSTALLATION EDGE-TTS LANCÉE - Attendez la fin de la fenêtre console"
+            )
+        except OSError as exc:
+            QMessageBox.critical(self, "Installation vocale", str(exc))
 
     def tester_voix(self):
         self.enregistrer_voix()
