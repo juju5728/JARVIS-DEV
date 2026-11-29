@@ -2,6 +2,7 @@ import sys
 import subprocess
 import threading
 import webbrowser
+import json
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -13,6 +14,9 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QHBoxLayout,
     QMessageBox,
+    QComboBox,
+    QGroupBox,
+    QFormLayout,
 )
 
 
@@ -24,6 +28,8 @@ class JarvisHub(QWidget):
         super().__init__()
         self.business_server = None
         self.business_thread = None
+        self.voice_config_path = DOSSIER / "jarvis-content" / "voice-config.json"
+        self.voice_script = DOSSIER / "jarvis-voice-tts.py"
 
         self.setWindowTitle("J.A.R.V.I.S HUB - Centre de controle")
         self.resize(950, 500)
@@ -107,6 +113,39 @@ class JarvisHub(QWidget):
 
         layout.addLayout(boutons_layout)
 
+        # Réglages de narration partagés par les outils de production vidéo.
+        voice_box = QGroupBox("VOIX DE NARRATION")
+        voice_box.setStyleSheet(
+            "QGroupBox { border: 1px solid #39f5d2; border-radius: 8px; "
+            "margin-top: 10px; padding: 12px; color: #39f5d2; font-weight: bold; }"
+            "QComboBox { background: #102b3a; color: white; padding: 8px; "
+            "border: 1px solid #39f5d2; border-radius: 6px; }"
+        )
+        voice_form = QFormLayout(voice_box)
+        self.voice_selector = QComboBox()
+        self.voice_selector.addItem("Denise — Français naturel (féminin)", "fr-FR-DeniseNeural")
+        self.voice_selector.addItem("Henri — Français naturel (masculin)", "fr-FR-HenriNeural")
+        self.voice_selector.setCurrentIndex(0)
+        self.voice_rate = QComboBox()
+        self.voice_rate.addItem("Naturel — vitesse normale", "+0%")
+        self.voice_rate.addItem("Légèrement plus lent", "-5%")
+        self.voice_rate.addItem("Légèrement plus rapide", "+5%")
+        voice_form.addRow("Voix :", self.voice_selector)
+        voice_form.addRow("Débit :", self.voice_rate)
+
+        voice_actions = QHBoxLayout()
+        self.save_voice_button = QPushButton("ENREGISTRER LA VOIX")
+        self.test_voice_button = QPushButton("ÉCOUTER UN ESSAI")
+        self.save_voice_button.setStyleSheet("padding: 10px; font-size: 13px;")
+        self.test_voice_button.setStyleSheet("padding: 10px; font-size: 13px;")
+        self.save_voice_button.clicked.connect(self.enregistrer_voix)
+        self.test_voice_button.clicked.connect(self.tester_voix)
+        voice_actions.addWidget(self.save_voice_button)
+        voice_actions.addWidget(self.test_voice_button)
+        voice_form.addRow(voice_actions)
+        layout.addWidget(voice_box)
+        self.charger_voix()
+
         self.statut = QLabel(
             "HUB operationnel - Selectionnez un module"
         )
@@ -116,6 +155,60 @@ class JarvisHub(QWidget):
         layout.addWidget(self.statut)
 
         self.setLayout(layout)
+
+    def charger_voix(self):
+        try:
+            if self.voice_config_path.exists():
+                config = json.loads(self.voice_config_path.read_text(encoding="utf-8"))
+                voice = config.get("voice", "fr-FR-DeniseNeural")
+                rate = config.get("rate", "+0%")
+                voice_index = self.voice_selector.findData(voice)
+                rate_index = self.voice_rate.findData(rate)
+                if voice_index >= 0:
+                    self.voice_selector.setCurrentIndex(voice_index)
+                if rate_index >= 0:
+                    self.voice_rate.setCurrentIndex(rate_index)
+        except (OSError, json.JSONDecodeError):
+            self.statut.setText("Voix : configuration illisible, valeurs par défaut chargées")
+
+    def enregistrer_voix(self):
+        config = {
+            "provider": "edge-tts",
+            "voice": self.voice_selector.currentData(),
+            "rate": self.voice_rate.currentData(),
+            "volume": "+0%",
+            "pitch": "+0%",
+        }
+        try:
+            self.voice_config_path.parent.mkdir(parents=True, exist_ok=True)
+            temporary = self.voice_config_path.with_suffix(".json.tmp")
+            temporary.write_text(
+                json.dumps(config, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            temporary.replace(self.voice_config_path)
+            self.statut.setText(
+                "VOIX ENREGISTRÉE - " + self.voice_selector.currentText()
+            )
+        except OSError as exc:
+            QMessageBox.critical(self, "Configuration vocale", str(exc))
+
+    def tester_voix(self):
+        self.enregistrer_voix()
+        if not self.voice_script.exists():
+            QMessageBox.warning(
+                self, "Test vocal",
+                "Le moteur jarvis-voice-tts.py est absent du dossier JARVIS."
+            )
+            return
+        try:
+            subprocess.Popen(
+                [sys.executable, str(self.voice_script), "--test"],
+                cwd=str(DOSSIER),
+            )
+            self.statut.setText("GÉNÉRATION DE L'ESSAI VOCAL EN COURS")
+        except OSError as exc:
+            QMessageBox.critical(self, "Test vocal", str(exc))
 
     def ouvrir_business(self):
         try:
