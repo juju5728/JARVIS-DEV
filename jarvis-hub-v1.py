@@ -169,7 +169,8 @@ class JarvisHub(QWidget):
                 if rate_index >= 0:
                     self.voice_rate.setCurrentIndex(rate_index)
         except (OSError, json.JSONDecodeError):
-            self.statut.setText("Voix : configuration illisible, valeurs par défaut chargées")
+            # Les valeurs par défaut restent sélectionnées si le fichier est absent ou invalide.
+            pass
 
     def enregistrer_voix(self):
         config = {
