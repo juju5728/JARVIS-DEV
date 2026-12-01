@@ -161,3 +161,19 @@ GitHub Actions **45734796932**, commit code/tests `485731051bbbf1f1409041fd6cdd1
 Les deux jobs ont terminé avec la conclusion `success`. Les 55 tests V45–V48 sont inclus et inchangés.
 
 Le workflow `.github/workflows/v45.yml` déclenche désormais aussi la régression lors d'un push sur `dev/business-v49-factures-professionnelles`, en plus des événements de pull request et du déclenchement manuel. Cela évite de dépendre uniquement de l'événement PR pour valider les prochains commits V49.
+
+
+## Audit branche et validation CI — 1er décembre 2026
+
+Contrôle effectué le 1er décembre 2026 sur le dépôt privé :
+
+- HEAD V49 : `12f8a42b77dbd89cfe1cb7f98de475f3938ca0ae` (`docs(v49): documenter le durcissement des chemins et les 92 tests`).
+- Comparaison avec `dev/business-v48-devis-professionnels` : V49 est en avance de 42 commits et en retard de 0 ; l'ancêtre commun est le HEAD V48 `2734b9459065e83c35948f0ea3ca48dd06ae529f`.
+- La comparaison V48→V49 ne montre aucune modification des modules métier V45–V48 ni de leurs tests. Les changements portent sur les fichiers V49, la documentation V49, le runner de régression, le workflow et `.gitignore`.
+- La PR #6 reste **ouverte et en brouillon**, avec pour base `dev/business-v48-devis-professionnels`. Elle n'est pas fusionnée.
+- GitHub Actions **45735057628**, déclenchée par la PR et associée au HEAD `12f8a42` : les jobs `regression (windows-latest)` et `regression (ubuntu-latest)` ont terminé avec la conclusion `success`. La commande exécutée est `python tests/run_regression.py` ; le décompte documenté est de 92 tests, dont 55 de régression V45–V48.
+- Comparaison avec `main` : les branches sont divergentes (V49 en avance de 44 commits et en retard de 7). Aucune fusion, aucun rebase et aucune modification de `main` n'ont été effectués.
+
+Depuis le commit de validation, aucune modification du code métier ou des tests n'est enregistrée. La validation visuelle du PDF et du parcours interface sur le PC Windows 11 reste à faire manuellement. Aucun test iPhone n'est possible tant que le serveur reste limité à `127.0.0.1`.
+
+Cette entrée est un relevé documentaire ; elle n'ajoute aucune fonctionnalité et ne remplace pas les essais manuels.
