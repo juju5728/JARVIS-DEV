@@ -1,5 +1,7 @@
+
 # Environnements Python
 .venv/
+.venv-v48/
 venv/
 __pycache__/
 *.pyc
@@ -11,11 +13,14 @@ __pycache__/
 # Donnees privees
 jarvis-business-data/
 jarvis-concours-data/
+jarvis-business-demo-v45/
+jarvis-business-demo-v48/
 *.db
 *.sqlite
 *.sqlite3
 *.pdf
 *.log
+*.lock
 
 # Identifiants et secrets
 .env
@@ -27,19 +32,8 @@ secrets/
 
 # Sauvegardes
 backups/
+work/
 
 # Fichier accidentel
 -files*
 jarvis-audit-*.json
-/jarvis-business-demo-v45/brouillons-v45
-*.lock
-jarvis-business-demo-v45/parametres-v45.json
-jarvis-business-demo-v45/parametres-v46.json
-jarvis-business-demo-v45/brouillons-v46/brouillon-20261031-165839-0c0e68c6.json
-jarvis-business-demo-v45/brouillons-v46/brouillon-20261101-220602-4c87dc56.json
-
-# V48 : ignorer tous les fichiers de démonstration et de travail
-jarvis-business-demo-v45/
-jarvis-business-demo-v48/
-work/
-.venv-v48/
