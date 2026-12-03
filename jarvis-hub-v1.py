@@ -32,7 +32,7 @@ class JarvisHub(QWidget):
         self.voice_script = DOSSIER / "jarvis-voice-tts.py"
 
         self.setWindowTitle("J.A.R.V.I.S HUB - Centre de controle")
-        self.resize(950, 500)
+        self.resize(1120, 500)
 
         self.setStyleSheet("""
             QWidget {
@@ -100,16 +100,21 @@ class JarvisHub(QWidget):
         )
 
         self.bouton_concours = QPushButton(
-            "JARVIS CONCOURS\n\nRecherche de concours"
+            "JARVIS CONCOURS V8\n\nInterface historique"
+        )
+        self.bouton_concours_v9 = QPushButton(
+            "JARVIS CONCOURS V9\n\nRecherche RSS (pistes)"
         )
 
         self.bouton_business.clicked.connect(self.ouvrir_business)
         self.bouton_content.clicked.connect(self.ouvrir_content)
         self.bouton_concours.clicked.connect(self.ouvrir_concours)
+        self.bouton_concours_v9.clicked.connect(self.lancer_recherche_concours_v9)
 
         boutons_layout.addWidget(self.bouton_business)
         boutons_layout.addWidget(self.bouton_content)
         boutons_layout.addWidget(self.bouton_concours)
+        boutons_layout.addWidget(self.bouton_concours_v9)
 
         layout.addLayout(boutons_layout)
 
@@ -299,6 +304,28 @@ class JarvisHub(QWidget):
                 "JARVIS Content",
                 "Le dossier des projets video est introuvable."
             )
+
+    def lancer_recherche_concours_v9(self):
+        """Lance explicitement la collecte RSS V9 ; les résultats restent non vérifiés."""
+        fichier = DOSSIER / "jarvis_concours_v9.py"
+        if not fichier.exists():
+            QMessageBox.warning(
+                self, "JARVIS Concours V9",
+                "Le moteur V9 est introuvable dans le dossier JARVIS."
+            )
+            return
+        try:
+            flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
+            subprocess.Popen(
+                [sys.executable, str(fichier), "--rechercher"],
+                cwd=str(DOSSIER),
+                creationflags=flags,
+            )
+            self.statut.setText(
+                "CONCOURS V9 - Recherche RSS lancée ; résultats à vérifier manuellement"
+            )
+        except OSError as exc:
+            QMessageBox.critical(self, "JARVIS Concours V9", str(exc))
 
     def ouvrir_concours(self):
         fichier = DOSSIER / "jarvis-concours-v8-corrige.py"
