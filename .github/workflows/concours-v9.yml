@@ -1,0 +1,36 @@
+name: Concours V9 offline tests
+on:
+  push:
+    branches:
+      - dev/integration-concours-v9-hub
+    paths:
+      - "jarvis_concours_v9.py"
+      - "jarvis_concours_v9_core.py"
+      - "jarvis_video_renderer.py"
+      - "tests/test_jarvis_video_renderer.py"
+      - "tests_concours/**"
+      - ".github/workflows/concours-v9.yml"
+  pull_request:
+    paths:
+      - "jarvis_concours_v9.py"
+      - "jarvis_concours_v9_core.py"
+      - "tests_concours/**"
+      - ".github/workflows/concours-v9.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-tests:
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests_concours -v
+      - run: python -m unittest discover -s tests -p "test_jarvis_video_renderer.py" -v
