@@ -34,7 +34,7 @@ PRIZES = {
 def normaliser(value: str) -> str:
     text = unicodedata.normalize("NFD", str(value).lower())
     text = "".join(c for c in text if unicodedata.category(c) != "Mn")
-    return re.sub(r"\\s+", " ", re.sub(r"[^a-z0-9 ]", " ", text)).strip()
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", text)).strip()
 
 
 def url_publique(value: str) -> str:
@@ -64,7 +64,7 @@ def url_publique(value: str) -> str:
 
 def texte_brut(value: str, limit: int = 1000) -> str:
     without_tags = re.sub(r"<[^>]*>", " ", str(value or ""))
-    return re.sub(r"\\s+", " ", html.unescape(without_tags)).strip()[:limit]
+    return re.sub(r"\s+", " ", html.unescape(without_tags)).strip()[:limit]
 
 
 def categoriser(titre: str, description: str) -> str | None:
