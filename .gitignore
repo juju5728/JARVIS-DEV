@@ -1,3 +1,8 @@
+# JARVIS — .gitignore (version propre)
+# Basé sur le gitignore.txt reçu le 10/12/2026, complété pour les médias.
+# Vérifié : l'interface v37 ne charge aucune image locale (dessin Qt uniquement),
+# donc exclure les images / vidéos / audios ne casse rien.
+
 # Environnements Python
 .venv/
 venv/
@@ -8,14 +13,21 @@ __pycache__/
 *.zip
 *.bak
 
-# Donnees privees
+# Données privées (recréées vides au premier lancement)
 jarvis-business-data/
+jarvis-business-demo-v45/
+jarvis-business-demo-v48/
 jarvis-concours-data/
 *.db
 *.sqlite
 *.sqlite3
 *.pdf
 *.log
+*.lock
+
+# Dossiers de travail / environnements des branches Business
+.venv-v48/
+work/
 
 # Identifiants et secrets
 .env
@@ -31,3 +43,18 @@ backups/
 # Fichier accidentel
 -files*
 jarvis-audit-*.json
+
+# --- Ajouts pour la version propre : médias et contenu vidéo ---
+# Ces dossiers et fichiers ne doivent pas aller sur GitHub :
+# trop lourds, ce n'est pas du code, et GitHub n'est pas fait pour stocker des vidéos.
+imv_wombat_package/
+jarvis-content/
+*.mp4
+*.mp3
+*.wav
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.webp

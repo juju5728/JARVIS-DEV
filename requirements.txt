@@ -1,0 +1,16 @@
+# JARVIS — prérequis Python (version propre v2, Business v49)
+# Installer dans .venv : .venv\Scripts\python.exe -m pip install -r requirements.txt
+# Python 3.12, Windows 11 uniquement.
+# tkinter, sqlite3 et la bibliothèque standard sont déjà dans Python, pas besoin de les installer.
+
+PySide6
+faster-whisper
+sounddevice
+numpy
+psutil
+requests
+pycaw
+comtypes
+reportlab
+pillow
+charset-normalizer
